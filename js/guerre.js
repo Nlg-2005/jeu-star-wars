@@ -440,6 +440,8 @@ function descendreVersRapport() {
 }
 async function terminerTourSansAttaquer() {
   if (!etat || enBataille || etat.fini) return;
+  if (typeof sonProduit === "function") sonProduit("tour");
+  if (typeof toastProduit === "function") toastProduit(etat.mode === "duo" ? "Tour terminé : passage au joueur suivant." : "Tour terminé : l'IA joue, puis le rapport s'affiche.");
   descendreRapportApresSequence = true;
   journal(`⏭ Fin du tour ${etat.tour} pour ${etiquetteCamp(indexActif())} : les positions sont tenues, les vaisseaux réparés, le revenu des planètes encaissé et les flottes en transit avancent.`, "journal-evenement");
   noterHistorique(`⏭ ${etiquetteCamp(indexActif())} termine le tour ${etat.tour} sans attaquer.`, "journal-evenement");
@@ -486,7 +488,8 @@ function remonterALaCarte() {
   if (carte) carte.scrollIntoView({ behavior:"smooth", block:"start" });
 }
 const mouvementReduit = () =>
-  window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  (typeof mouvementReduitProduit === "function" && mouvementReduitProduit()) ||
+  (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 let minuteurHaloEtape = null;
 function defilerVersEtape(id) {
   const section = $(id);
@@ -1633,6 +1636,8 @@ async function lancerFlotte(indexCamp, humain, options) {
     cout, forceIA:opts.forceIA || null, distanceCases:distanceCases(depart, planete),
     dureeTours:tours, tourDepart:etat.tour, tourArrivee:etat.tour + tours };
   etat.flottesTransit.push(flotte);
+  if (humain && typeof toastProduit === "function") toastProduit(`Flotte lancée : ${depart.nom} → ${planete.nom}, arrivée au tour ${flotte.tourArrivee}.`, "succes");
+  if (humain && typeof sonProduit === "function") sonProduit("laser");
   journal(`▲ Tour ${etat.tour} — ${etiquetteCamp(indexCamp)} lance sa flotte de ${depart.nom} (${depart.grille}) vers ${planete.nom} (${planete.grille})${heros ? ", menée par " + heros.nom : ""} : ${flotte.distanceCases.toFixed(1).replace(".", ",")} cases de grille galactique, ${tours} tour(s) de trajet, arrivée et bataille au tour ${flotte.tourArrivee}. ${cout} crédits engagés dès maintenant${heros ? ", " + heros.nom + " est indisponible pendant le voyage" : ""}.`, "journal-evenement");
   journal(`Pendant l'attente, ${planete.nom} se renforcera et l'adversaire pourra réagir : c'est le risque des longs trajets. ${etiquetteCamp(indexCamp)} peut agir à ses prochains tours (renforcer, tenir, ou lancer une autre flotte, ${MAX_FLOTTES_TRANSIT} maximum en transit).`);
   noterHistorique(`▲ ${etiquetteCamp(indexCamp)} lance une flotte ${depart.nom} → ${planete.nom} (${tours} tour(s), arrivée tour ${flotte.tourArrivee}).`, "journal-evenement");
@@ -2138,7 +2143,17 @@ function typePlaneteCinema(planete) {
 
 function jouerCinematiqueBataille(opts) {
   const zone = $("cinematique-bataille");
+  if (typeof ReglagesProduit !== "undefined" && !ReglagesProduit.cinematiques) {
+    if (typeof toastProduit === "function") toastProduit(opts.victoire ? "Victoire : la planète est prise. Détail dans le rapport." : "Défaite : la planète tient. Détail dans le rapport.", opts.victoire ? "succes" : "alerte");
+    if (typeof sonProduit === "function") sonProduit(opts.victoire ? "victoire" : "defaite");
+    return Promise.resolve();
+  }
   if (!zone || cinematiqueEnCours) return Promise.resolve();
+  if (typeof sonProduit === "function") {
+    sonProduit("laser");
+    setTimeout(() => sonProduit("explosion"), mouvementReduit() ? 250 : 2600);
+    setTimeout(() => sonProduit(opts.victoire ? "victoire" : "defaite"), mouvementReduit() ? 700 : 4300);
+  }
   cinematiqueEnCours = true;
   const att = opts.attaquant, def = opts.defenseur; // {id,nom,couleur,etiquette}
   if (att.id === def.id) def.lisere = true; // miroir : liseré blanc sur le bandeau du second camp
@@ -2913,8 +2928,34 @@ function verifierFin() {
   const victoireJoueur = etat.mode === "duo" || gagnant === 0;
   fin.className = "ecran-fin " + (victoireJoueur ? "fin-victoire" : "fin-defaite");
   fin.style.borderColor = campG.faction.couleur;
-  fin.innerHTML = `<h3>${victoireJoueur ? "🏆" : "☠"} ${etat.mode === "duo" ? `VICTOIRE DU JOUEUR ${gagnant + 1}` : gagnant === 0 ? "VICTOIRE TOTALE" : "EFFONDREMENT"}</h3>
-    <p>${raison} En ${etat.tour} tours et ${etat.batailles} batailles, <strong style="color:${campG.faction.couleur}">${etiquetteCamp(gagnant)}</strong> l'emporte sur <strong style="color:${campP.faction.couleur}">${etiquetteCamp(1 - gagnant)}</strong> (${territoiresCamp(gagnant)} planètes contre ${territoiresCamp(1 - gagnant)}). ${campG.heros.filter(h=>!h.mort).map(h=>h.nom).join(", ") || "Ses officiers"} entrent dans la légende.</p>`;
+  const herosPerdusG = campG.heros.filter(h => h.mort).length;
+  const herosPerdusP = campP.heros.filter(h => h.mort).length;
+  fin.innerHTML = `<p class="kicker-panneau">Fin de la campagne</p>
+    <h3>${victoireJoueur ? "🏆" : "☠"} ${etat.mode === "duo" ? `VICTOIRE DU JOUEUR ${gagnant + 1}` : gagnant === 0 ? "VICTOIRE TOTALE" : "EFFONDREMENT"}</h3>
+    <p class="fin-resume">${raison} <strong style="color:${campG.faction.couleur}">${etiquetteCamp(gagnant)}</strong> l'emporte sur <strong style="color:${campP.faction.couleur}">${etiquetteCamp(1 - gagnant)}</strong>. ${campG.heros.filter(h=>!h.mort).map(h=>h.nom).join(", ") || "Ses officiers"} entrent dans la légende.</p>
+    <div class="fin-statistiques" aria-label="Statistiques de la partie">
+      <span><strong>${etat.tour}</strong><small>tours de guerre</small></span>
+      <span><strong>${etat.batailles}</strong><small>batailles livrées</small></span>
+      <span><strong>${territoiresCamp(gagnant)} – ${territoiresCamp(1 - gagnant)}</strong><small>planètes à la fin</small></span>
+      <span><strong>${herosPerdusG} – ${herosPerdusP}</strong><small>héros perdus</small></span>
+      <span><strong>${entier(campG.moral)}%</strong><small>moral du vainqueur</small></span>
+      <span><strong>◈ ${entier(campG.credits)}</strong><small>trésor restant</small></span>
+    </div>
+    <div class="fin-actions">
+      <button type="button" id="bouton-fin-rejouer" class="bouton-guerre bouton-grand">↻ Rejouer ce duel</button>
+      <button type="button" id="bouton-fin-nouvelle" class="bouton-guerre bouton-secondaire">Nouvelle guerre</button>
+      <a class="bouton-guerre bouton-secondaire" href="index.html">Retour à l'accueil</a>
+    </div>`;
+  const boutonFinRejouer = $("bouton-fin-rejouer");
+  if (boutonFinRejouer) boutonFinRejouer.addEventListener("click", () => { if (!enBataille) nouvelleCampagne({ sansRegles:true }); });
+  const boutonFinNouvelle = $("bouton-fin-nouvelle");
+  if (boutonFinNouvelle) boutonFinNouvelle.addEventListener("click", () => {
+    if (enBataille) return;
+    $("ecran-guerre").hidden = true; $("ecran-regles").hidden = true; fin.hidden = true;
+    $("ecran-choix").hidden = false; afficherMenuModes(true);
+  });
+  if (typeof sonProduit === "function") sonProduit(victoireJoueur ? "victoire" : "defaite");
+  if (typeof toastProduit === "function") toastProduit(victoireJoueur ? "Victoire totale : la galaxie est à toi." : "La campagne est perdue. Rejoue le duel ou change de faction.", victoireJoueur ? "succes" : "alerte");
   journal(`FIN DE LA GUERRE — ${etiquetteCamp(gagnant)} l'emporte. ${raison}`, "journal-titre");
   noterHistorique(`🏆 ${etiquetteCamp(gagnant)} remporte la guerre contre ${etiquetteCamp(1 - gagnant)}.`, "journal-victoire");
   effetEcran(victoireJoueur ? "effet-victoire" : "effet-defaite");
@@ -2997,6 +3038,8 @@ if (typeof document !== "undefined") {
     camp.credits -= 15;
     planete.garnisonActuelle = Math.min(150, planete.garnisonActuelle + 32);
     renfortFaitCeTour = true;
+    if (typeof toastProduit === "function") toastProduit(`Garnison de ${planete.nom} renforcée. Clique Fin du tour pour valider.`, "succes");
+    if (typeof sonProduit === "function") sonProduit("selection");
     journal(`Renforts envoyés par ${etiquetteCamp(indexActif())} sur ${planete.nom} : garnison portée à ${entier(planete.garnisonActuelle)}. ✅ Renforcement fait pour ce tour : clique maintenant « ⏭ Fin du tour » pour valider et passer la main.`);
     noterHistorique(`${etiquetteCamp(indexActif())} renforce ${planete.nom} (garnison ${entier(planete.garnisonActuelle)}).`, "journal-evenement");
     renfortsVisuels([{ planete, gain:32, couleur:camp.faction.couleur }]);

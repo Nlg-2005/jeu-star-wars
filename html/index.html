@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/style.css?v=16">
+    <link rel="stylesheet" href="../css/style.css?v=17">
 </head>
 <body>
     <!-- Barre du haut : nom du site + menu (trois barres sur téléphone) -->
@@ -23,18 +23,77 @@
         </nav>
     </header>
 
-    <!-- Grand titre d'accueil, avec les chiffres du jeu -->
-    <section class="hero-jeu">
-        <p class="kicker-jeu">Campagne galactique tour par tour</p>
-        <h1 class="titre-jeu">Jeu Star Wars</h1>
-        <p class="accroche-jeu">Commandant, la galaxie est à prendre. Choisis ta faction, celle d'en face, mène tes flottes de planète en planète et conquiers la galaxie — seul contre l'ordinateur, ou à deux sur le même écran.</p>
-        <div class="stats-jeu">
-            <span class="stat-jeu"><strong>12</strong> factions</span>
-            <span class="stat-jeu"><strong>69</strong> héros</span>
-            <span class="stat-jeu"><strong>144</strong> duels possibles</span>
-            <span class="stat-jeu"><strong>21</strong> planètes</span>
+    <!-- Hero commercial : promesse, visuel dessiné en code et actions immédiates -->
+    <section class="hero-jeu hero-produit">
+        <div class="hero-texte">
+            <p class="kicker-jeu">Stratégie galactique tour par tour</p>
+            <h1 class="titre-jeu">La galaxie<br><span>est à prendre.</span></h1>
+            <p class="accroche-jeu">Choisis ton camp, désigne ton ennemi et mène une vraie campagne : flottes en transit, héros légendaires, batailles cinématiques et 21 planètes à conquérir, seul contre l'IA ou à deux sur le même écran.</p>
+            <div class="hero-actions">
+                <a class="bouton-guerre bouton-cta" href="guerre.html">▶ Jouer à Guerre Galactique</a>
+            </div>
+            <div class="stats-jeu" aria-label="Le jeu en chiffres">
+                <span class="stat-jeu"><strong>12</strong> factions</span>
+                <span class="stat-jeu"><strong>144</strong> duels</span>
+                <span class="stat-jeu"><strong>69</strong> héros</span>
+                <span class="stat-jeu"><strong>21</strong> planètes</span>
+            </div>
+            <p class="hero-note">Partie sauvegardée automatiquement · Aucun compte requis · PC et téléphone</p>
         </div>
-        <a class="bouton-guerre bouton-cta" href="guerre.html">⚔ Entrer en guerre</a>
+        <div class="hero-visuel" role="img" aria-label="Planète entourée d'escadres rivales aux couleurs rouge et orange">
+            <svg viewBox="0 0 720 560" aria-hidden="true" focusable="false">
+                <defs>
+                    <radialGradient id="planete-hero" cx="34%" cy="28%"><stop offset="0" stop-color="#e0f2fe"/><stop offset=".34" stop-color="#38bdf8"/><stop offset=".68" stop-color="#166534"/><stop offset="1" stop-color="#020617"/></radialGradient>
+                    <linearGradient id="coque-hero" x1="0" x2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset=".48" stop-color="#a8b3c2"/><stop offset="1" stop-color="#334155"/></linearGradient>
+                    <linearGradient id="coque-sombre" x1="0" x2="1"><stop offset="0" stop-color="#cbd5e1"/><stop offset=".55" stop-color="#64748b"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+                    <filter id="halo-hero"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                </defs>
+                <g fill="#fff"><circle cx="64" cy="62" r="2"/><circle cx="178" cy="36" r="1.5"/><circle cx="624" cy="58" r="2.2"/><circle cx="674" cy="196" r="1.4"/><circle cx="88" cy="478" r="1.8"/><circle cx="616" cy="502" r="2"/><circle cx="356" cy="38" r="1.3"/><circle cx="506" cy="104" r="1.2"/><circle cx="118" cy="292" r="1.2"/><circle cx="650" cy="404" r="1.5"/></g>
+                <ellipse cx="360" cy="292" rx="298" ry="98" fill="none" stroke="#e10600" stroke-opacity=".34" stroke-width="2" stroke-dasharray="8 12"/>
+                <ellipse cx="360" cy="292" rx="244" ry="146" fill="none" stroke="#38bdf8" stroke-opacity=".26" stroke-width="2" stroke-dasharray="4 14"/>
+                <circle cx="360" cy="292" r="146" fill="url(#planete-hero)"/>
+                <path d="M248 232q54-52 126-34 42 12 18 40-30 34-92 24-62-12-52-30Z" fill="#22c55e" opacity=".68"/>
+                <path d="M322 368q72-44 132-4 34 24-8 52-58 38-116 8-42-24-8-56Z" fill="#15803d" opacity=".66"/>
+                <path d="M238 326q44-12 72 10 22 20-8 42-42 28-72-4-24-26 8-48Z" fill="#eab308" opacity=".34"/>
+                <path d="M270 196q88-34 164 8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="10" stroke-linecap="round"/>
+                <path d="M252 402q96 42 196-6" fill="none" stroke="#bae6fd" stroke-opacity=".34" stroke-width="12" stroke-linecap="round"/>
+                <circle cx="360" cy="292" r="152" fill="none" stroke="#7dd3fc" stroke-opacity=".5" stroke-width="3"/>
+                <g filter="url(#halo-hero)">
+                    <!-- Destroyer : coque triangulaire, terrasses, tour a deux globes -->
+                    <path d="M42 132 L286 196 L96 258 L142 198 Z" fill="url(#coque-hero)"/>
+                    <path d="M142 198 L286 196 L96 258 Z" fill="#475569" opacity=".72"/>
+                    <path d="M82 170 L218 196 L126 222 L112 196 Z" fill="#e2e8f0" opacity=".82"/>
+                    <path d="M96 198 L286 196" stroke="#e10600" stroke-width="7"/>
+                    <path d="M118 184 h74 M104 214 h88" stroke="#334155" stroke-width="3" opacity=".65"/>
+                    <rect x="132" y="158" width="58" height="18" rx="4" fill="#64748b"/>
+                    <rect x="154" y="140" width="14" height="24" fill="#94a3b8"/>
+                    <circle cx="146" cy="136" r="12" fill="#e2e8f0"/><circle cx="178" cy="136" r="12" fill="#e2e8f0"/>
+                    <g fill="#bae6fd"><circle cx="92" cy="202" r="4"/><circle cx="104" cy="216" r="4"/><circle cx="118" cy="230" r="4"/></g>
+                    <!-- Croiseur organique adverse -->
+                    <path d="M676 398 Q574 318 486 338 Q548 374 536 404 Q596 438 676 398Z" fill="url(#coque-sombre)"/>
+                    <path d="M650 388 Q566 336 508 350" fill="none" stroke="#fb923c" stroke-width="7"/>
+                    <ellipse cx="586" cy="374" rx="54" ry="22" fill="#94a3b8" opacity=".55"/>
+                    <ellipse cx="618" cy="394" rx="38" ry="15" fill="#cbd5e1" opacity=".42"/>
+                    <g fill="#ffedd5"><circle cx="552" cy="370" r="3"/><circle cx="584" cy="382" r="3"/><circle cx="616" cy="392" r="3"/></g>
+                    <!-- X-wing -->
+                    <g transform="translate(126 430) rotate(-14)">
+                        <path d="M0 0 L104 -12 L128 0 L104 12 Z" fill="#e2e8f0"/>
+                        <path d="M28 -4 L-34 -58 L-12 -62 L42 -14 Z M28 4 L-34 58 L-12 62 L42 14 Z" fill="#cbd5e1"/>
+                        <path d="M-34 -58 L-52 -70 M-34 58 L-52 70" stroke="#fb923c" stroke-width="7" stroke-linecap="round"/>
+                        <circle cx="76" cy="0" r="10" fill="#fb923c"/>
+                    </g>
+                    <!-- TIE -->
+                    <g transform="translate(610 132)">
+                        <path d="M-46 -52 L46 -52 L62 0 L46 52 L-46 52 L-62 0 Z" fill="#111827" stroke="#e10600" stroke-width="5"/>
+                        <path d="M-46 -52 L0 0 L46 -52 M-62 0 H62 M-46 52 L0 0 L46 52" stroke="#475569" stroke-width="3"/>
+                        <circle r="21" fill="#334155" stroke="#f8fafc" stroke-width="4"/><circle r="8" fill="#0f172a"/>
+                    </g>
+                </g>
+                <g stroke-linecap="round" filter="url(#halo-hero)"><path d="M286 202 L342 244" stroke="#e10600" stroke-width="9" opacity=".72"/><path d="M286 202 L342 244" stroke="#fff" stroke-width="3"/><path d="M492 350 L414 322" stroke="#fb923c" stroke-width="9" opacity=".72"/><path d="M492 350 L414 322" stroke="#fff" stroke-width="3"/></g>
+                <g fill="#fde68a"><circle cx="346" cy="246" r="8"/><circle cx="410" cy="320" r="7"/></g>
+            </svg>
+            <div class="hero-visuel-legende"><span><i style="background:#e10600"></i>Empire</span><strong>Orbite contestée</strong><span><i style="background:#fb923c"></i>Rebelles</span></div>
+        </div>
     </section>
 
     <main class="conteneur">
@@ -52,6 +111,18 @@
                     <p>Histoire interactive : tu es un padawan pendant la Guerre des Clones, et tes choix feront pencher la balance entre Lumière et Obscurité. Plusieurs fins possibles selon le chemin que tu prendras. En préparation…</p>
                     <span class="badge-bientot">Bientôt</span>
                 </article>
+            </div>
+        </section>
+
+        <!-- Arguments produit : ce que le joueur va vivre -->
+        <section class="section-jeu reveler section-produit">
+            <p class="kicker-section">Pourquoi y jouer</p>
+            <h2>Une campagne, pas une simple bataille</h2>
+            <div class="arguments-produit">
+                <article><span aria-hidden="true">♟</span><h3>Tous les duels</h3><p>Empire contre République, Rebelles contre Résistance, cartels contre Mandaloriens : 144 affrontements, miroirs compris, chacun avec son briefing « Et si… ? ».</p></article>
+                <article><span aria-hidden="true">🎬</span><h3>Batailles cinématiques</h3><p>Chaque issue se joue en petite vidéo : vaisseaux, tirs et planète aux couleurs exactes des deux factions et du monde attaqué.</p></article>
+                <article><span aria-hidden="true">⚡</span><h3>Héros qui comptent</h3><p>69 héros, des pouvoirs fidèles aux films, des blessures et des morts définitives. Ton meilleur héros ne doit pas tomber trop tôt.</p></article>
+                <article><span aria-hidden="true">◈</span><h3>Une économie de guerre</h3><p>Revenus par planète, flottes de 1 à 3 tours de trajet, renforts et tactiques : chaque crédit dépensé prépare le tour suivant.</p></article>
             </div>
         </section>
 
@@ -109,8 +180,9 @@
             <p class="code-jedi"><strong>Jedi :</strong> « Il n'y a pas d'émotion, il y a la paix. »</p>
             <p class="code-sith"><strong>Sith :</strong> « La paix est un mensonge, il n'y a que la passion. »</p>
         </div>
-        <p>Projet de fan, non affilié à Lucasfilm ni à Disney.</p>
+        <p class="pied-produit"><strong>Guerre Galactique</strong> · Jeu de stratégie tour par tour jouable dans le navigateur.<br>Projet de fan non officiel, non affilié à Lucasfilm ni à Disney. Aucune image officielle : visuels et cinématiques dessinés en code.</p>
     </footer>
-    <script src="../js/menu.js?v=16"></script>
+    <script src="../js/menu.js?v=17"></script>
+    <script src="../js/produit.js?v=17"></script>
 </body>
 </html>
