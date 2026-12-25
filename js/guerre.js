@@ -1655,9 +1655,10 @@ async function resoudreArrivees(indexCamp) {
 
 
 // ---- Petites videos de bataille : cinematique canvas victoire / defaite ----
-// Silhouettes dessinees en code, aucune image officielle ni externe. Chaque
-// faction a sa forme de vaisseau et sa couleur de tir ; la planete visee est
-// au centre, les deux camps se tirent dessus, puis l'issue s'affiche.
+// Tout est dessine en code, aucune image officielle ni externe. Passe
+// realisme : vaisseaux ombres et detailles par faction, planete procedurale
+// (terminateur, atmosphere, surface selon terrain), espace en parallaxe,
+// tirs a coeur blanc, boucliers, explosions en particules, camera cinema.
 const IDENTITES_CINEMA = {
   "republique":{ forme:"venator", tir:"#4cc9ff", vaisseau:"croiseurs Venator" },
   "separatistes":{ forme:"vautour", tir:"#c77dff", vaisseau:"chasseurs vautours" },
@@ -1674,24 +1675,142 @@ const IDENTITES_CINEMA = {
   "neutre":{ forme:"milice", tir:"#d4d4d8", vaisseau:"milices locales" }
 };
 let cinematiqueEnCours = false;
-function dessinerVaisseauCinema(ctx, x, y, taille, angle, forme, couleur, tir) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(taille / 40, taille / 40);
-  ctx.fillStyle = couleur; ctx.strokeStyle = tir; ctx.lineWidth = 2;
-  const poly = pts => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fill(); ctx.stroke(); };
-  if (forme === "venator") poly([[34,0],[6,-13],[-24,-17],[-30,-6],[-18,0],[-30,6],[-24,17],[6,13]]);
-  else if (forme === "vautour") { poly([[26,0],[2,-7],[-16,-22],[-8,-4],[-22,0],[-8,4],[-16,22],[2,7]]); }
-  else if (forme === "destroyer") poly([[38,0],[-26,-19],[-18,0],[-26,19]]);
-  else if (forme === "xwing" || forme === "t70") { poly([[30,0],[4,-4],[-14,-4],[-14,4],[4,4]]); poly([[-2,-4],[-20,-24],[-12,-24],[6,-5]]); poly([[-2,4],[-20,24],[-12,24],[6,5]]); }
-  else if (forme === "tiefo") { poly([[-18,-24],[-9,-17],[-9,17],[-18,24]]); poly([[18,-24],[9,-17],[9,17],[18,24]]); ctx.beginPath(); ctx.arc(0,0,9,0,7); ctx.fill(); ctx.stroke(); }
-  else if (forme === "awing") poly([[32,0],[-8,-6],[-24,-18],[-16,0],[-24,18],[-8,6]]);
-  else if (forme === "gantelet") { poly([[28,0],[8,-8],[-10,-8],[-18,-26],[-6,-26],[2,-10],[2,10],[-6,26],[-18,26],[-10,8],[8,8]]); }
-  else if (forme === "barge") { poly([[30,-8],[30,8],[12,16],[-28,12],[-34,0],[-28,-12],[12,-16]]); ctx.beginPath(); ctx.arc(2,0,8,0,7); ctx.fillStyle=tir; ctx.fill(); }
-  else if (forme === "yacht") poly([[38,0],[10,-5],[-30,-13],[-20,0],[-30,13],[10,5]]);
-  else if (forme === "convoi") { poly([[26,-11],[26,11],[-24,11],[-24,-11]]); poly([[-24,-7],[-36,-14],[-36,14],[-24,7]]); }
-  else if (forme === "dague") poly([[40,0],[0,-6],[-14,-20],[-8,0],[-14,20],[0,6]]);
-  else poly([[24,0],[-14,-13],[-6,0],[-14,13]]);
+
+// Petits utilitaires couleur (hex -> melanges pour ombres et lumieres).
+function rgbHex(hex) { const s = String(hex);
+  if (s.startsWith("rgb")) return s.match(/\d+/g).slice(0,3).map(Number);
+  const n = parseInt(s.replace("#",""), 16);
+  return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function melange(hexA, hexB, f) { const a = rgbHex(hexA), b = rgbHex(hexB);
+  return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(",")})`; }
+function rgbaHex(hex, alpha) { const [r,g,b] = rgbHex(hex); return `rgba(${r},${g},${b},${alpha})`; }
+
+// Silhouettes par faction, nez vers +x, boite environ 80x52.
+function coquesForme(forme) {
+  switch (forme) {
+    case "venator": return [[[40,0],[10,-14],[-28,-20],[-36,-7],[-22,0],[-36,7],[-28,20],[10,14]],
+      [[-6,-8],[8,-8],[12,0],[8,8],[-6,8],[-12,0]]];
+    case "vautour": return [[[30,0],[4,-8],[-18,-26],[-10,-5],[-26,0],[-10,5],[-18,26],[4,8]],
+      [[16,0],[2,-6],[-8,0],[2,6]]];
+    case "destroyer": return [[[44,0],[-32,-23],[-22,0],[-32,23]],
+      [[6,-9],[-18,-13],[-24,0],[-18,13],[6,9],[16,0]]];
+    case "xwing": case "t70": return [[[36,0],[6,-5],[-16,-5],[-20,0],[-16,5],[6,5]],
+      [[0,-5],[-24,-28],[-14,-28],[8,-6]], [[0,5],[-24,28],[-14,28],[8,6]],
+      [[-6,-5],[-26,-16],[-20,-14],[-2,-5]], [[-6,5],[-26,16],[-20,14],[-2,5]]];
+    case "tiefo": return [[[-22,-28],[-10,-20],[-10,20],[-22,28],[-28,0]],
+      [[22,-28],[10,-20],[10,20],[22,28],[28,0]], [[-10,-4],[10,-4],[10,4],[-10,4]]];
+    case "awing": return [[[38,0],[-6,-7],[-28,-22],[-18,0],[-28,22],[-6,7]],
+      [[14,-4],[-10,-4],[-16,0],[-10,4],[14,4]]];
+    case "gantelet": return [[[34,0],[10,-9],[-12,-9],[-22,-30],[-8,-30],[2,-11],[2,11],[-8,30],[-22,30],[-12,9],[10,9]],
+      [[16,-5],[-4,-5],[-10,0],[-4,5],[16,5]]];
+    case "barge": return [[[36,-9],[36,9],[14,19],[-32,14],[-40,0],[-32,-14],[14,-19]],
+      [[20,-10],[-16,-12],[-24,0],[-16,12],[20,10]]];
+    case "yacht": return [[[44,0],[12,-6],[-34,-16],[-24,0],[-34,16],[12,6]],
+      [[24,-3],[-8,-4],[-16,0],[-8,4],[24,3]]];
+    case "convoi": return [[[30,-13],[30,13],[-26,13],[-26,-13]],
+      [[-26,-8],[-42,-16],[-42,16],[-26,8]], [[30,-8],[42,-4],[42,4],[30,8]]];
+    case "dague": return [[[46,0],[2,-7],[-16,-24],[-10,0],[-16,24],[2,7]],
+      [[20,-3],[-6,-4],[-12,0],[-6,4],[20,3]]];
+    default: return [[[30,0],[-16,-15],[-8,0],[-16,15]],
+      [[12,-5],[-8,-6],[-14,0],[-8,6],[12,5]]]; // milice
+  }
+}
+
+// Un vaisseau detaille : coque degradee, panneaux, superstructure, fenetres,
+// moteurs lumineux, bandeau aux couleurs de la faction, ombre portee.
+function dessinerVaisseauCinema(ctx, v, camp, idt, t, lumiere) {
+  const forme = idt.forme, coques = coquesForme(forme);
+  ctx.save(); ctx.translate(v.x, v.y); ctx.rotate(v.angle); ctx.scale(v.taille / 80, v.taille / 80);
+  const chemin = pts => { ctx.beginPath();
+    pts.forEach((p,i)=> i ? ctx.lineTo(p[0],p[1]) : ctx.moveTo(p[0],p[1])); ctx.closePath(); };
+  // Ombre portee, opposee a la lumiere de la planete.
+  ctx.save(); ctx.translate(lumiere.x * 7, lumiere.y * 7);
+  ctx.fillStyle = "rgba(0,0,0,.38)";
+  coques.forEach(pts => { chemin(pts); ctx.fill(); }); ctx.restore();
+  // Trainee des moteurs (derriere, -x), scintillante.
+  const flick = 0.75 + 0.25 * Math.sin(t * 31 + v.graine * 17);
+  const trainee = ctx.createLinearGradient(-34, 0, -34 - 46 * flick, 0);
+  trainee.addColorStop(0, rgbaHex(idt.tir, .55)); trainee.addColorStop(1, rgbaHex(idt.tir, 0));
+  ctx.fillStyle = trainee;
+  [[-9],[0],[9]].forEach(([dy]) => { ctx.beginPath();
+    ctx.moveTo(-30, dy - 3.2); ctx.lineTo(-34 - 46 * flick, dy); ctx.lineTo(-30, dy + 3.2);
+    ctx.closePath(); ctx.fill(); });
+  // Coques : degrade vertical clair (cote lumiere) -> sombre, teinte faction.
+  const base = melange(camp.couleur, "#8d99ab", .52);
+  coques.forEach((pts, ci) => {
+    const g = ctx.createLinearGradient(0, -26, 0, 26);
+    g.addColorStop(0, melange(base, "#ffffff", .45));
+    g.addColorStop(.45, base); g.addColorStop(1, melange(camp.couleur, "#05070d", .72));
+    chemin(pts); ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,.65)"; ctx.lineWidth = 1.6; ctx.stroke();
+    // Lignes de panneaux et structure, decoupees dans la coque.
+    ctx.save(); chemin(pts); ctx.clip();
+    ctx.strokeStyle = "rgba(10,14,22,.45)"; ctx.lineWidth = 1;
+    for (let lx = -36; lx <= 40; lx += 11) { ctx.beginPath();
+      ctx.moveTo(lx + (ci * 3) % 5, -28); ctx.lineTo(lx - 6, 28); ctx.stroke(); }
+    for (let ly = -18; ly <= 18; ly += 9) { ctx.beginPath();
+      ctx.moveTo(-44, ly); ctx.lineTo(46, ly + (ly > 0 ? 3 : -3)); ctx.stroke(); }
+    // Bandeau de faction le long de l'axe.
+    if (ci === 0) { ctx.fillStyle = rgbaHex(camp.couleur, .85);
+      ctx.fillRect(-40, -2.6, 86, 5.2); }
+    // Reflet de lumiere sur le bord eclaire.
+    const reflet = ctx.createLinearGradient(0, -28, 0, 6);
+    reflet.addColorStop(0, "rgba(255,255,255,.34)"); reflet.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = reflet; ctx.fillRect(-46, -28, 92, 34);
+    ctx.restore();
+  });
+  // Superstructure / tour de commandement selon la forme.
+  ctx.fillStyle = melange(camp.couleur, "#2b3444", .55);
+  ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 1.2;
+  const boite = (x,y,w,h) => { ctx.beginPath(); ctx.rect(x,y,w,h); ctx.fill(); ctx.stroke(); };
+  if (forme === "destroyer") { boite(-24,-4,20,8); boite(-26,-13,5,26);
+    [-11,11].forEach(dy => { ctx.beginPath(); ctx.arc(-23,dy,4.4,0,7); ctx.fill(); ctx.stroke(); }); }
+  else if (forme === "venator") { boite(-14,-11,6,22); boite(-18,-13,14,4); boite(-18,9,14,4); }
+  else if (forme === "tiefo") { ctx.beginPath(); ctx.arc(0,0,10.5,0,7);
+    const g = ctx.createRadialGradient(-4,-4,2,0,0,11);
+    g.addColorStop(0,"#d7dee9"); g.addColorStop(1,"#39424f"); ctx.fillStyle = g; ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(3,0,4.6,0,7); ctx.fillStyle = "#0b0f16"; ctx.fill(); }
+  else if (forme === "barge") { ctx.beginPath(); ctx.arc(0,0,11,0,7);
+    const g = ctx.createRadialGradient(-4,-5,2,0,0,12);
+    g.addColorStop(0, melange(camp.couleur,"#ffffff",.5)); g.addColorStop(1, melange(camp.couleur,"#000000",.55));
+    ctx.fillStyle = g; ctx.fill(); ctx.stroke(); }
+  else if (forme === "convoi") { [-18,-2,14].forEach(x => boite(x,-11,13,22)); }
+  else { boite(-8,-4.5,18,9); } // cockpit / passerelle generique
+  // Fenetres et lumieres de bord, qui clignotent doucement.
+  ctx.fillStyle = "rgba(255,240,190,.95)";
+  for (let i = 0; i < 7; i++) { const fx = -24 + i * 8;
+    if ((i + Math.floor(t * 2 + v.graine * 9)) % 5 === 0) continue;
+    ctx.fillRect(fx, -1.1, 2.6, 2.2); }
+  [[-16,-16],[ -16,16]].forEach(([fx,fy], i) => {
+    ctx.globalAlpha = .45 + .55 * Math.abs(Math.sin(t * 3.4 + i * 2.1 + v.graine * 7));
+    ctx.fillStyle = i ? "#ff4444" : "#44ff88";
+    ctx.beginPath(); ctx.arc(fx, fy, 2.1, 0, 7); ctx.fill(); });
+  ctx.globalAlpha = 1;
+  // Lueur des moteurs.
+  [[-31,-9],[-33,0],[-31,9]].forEach(([fx,fy]) => {
+    const g = ctx.createRadialGradient(fx,fy,0,fx,fy,8 * flick);
+    g.addColorStop(0,"rgba(255,255,255,.95)"); g.addColorStop(.35, rgbaHex(idt.tir,.85));
+    g.addColorStop(1, rgbaHex(idt.tir,0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(fx,fy,8 * flick,0,7); ctx.fill(); });
   ctx.restore();
 }
+
+// Type de surface pour la planete procedurale.
+function typePlaneteCinema(planete) {
+  const nom = planete.nom, terrain = (planete.terrain || "").toLowerCase();
+  if (nom === "Coruscant") return "ville";
+  if (nom === "Mustafar" || terrain.includes("lave")) return "lave";
+  if (terrain.includes("glace")) return "glace";
+  if (terrain.includes("désert") || terrain.includes("desert")) return "desert";
+  if (terrain.includes("océan") || terrain.includes("ocean") || terrain.includes("archipel")
+      || terrain.includes("îles") || terrain.includes("iles")) return "ocean";
+  if (terrain.includes("forêt") || terrain.includes("foret") || terrain.includes("jungle")
+      || terrain.includes("marais")) return "jungle";
+  if (terrain.includes("nuages")) return "gaz";
+  if (terrain.includes("sombre") || terrain.includes("sith")) return "sombre";
+  return "plaine";
+}
+
 function jouerCinematiqueBataille(opts) {
   const zone = $("cinematique-bataille");
   if (!zone || cinematiqueEnCours) return Promise.resolve();
@@ -1707,75 +1826,328 @@ function jouerCinematiqueBataille(opts) {
   zone.dataset.victoire = opts.victoire ? "1" : "0";
   zone.dataset.attaquant = att.id; zone.dataset.defenseur = def.id;
   zone.dataset.planete = opts.planete.nom;
-  $("cinematique-titre").textContent = titre;
-  $("cinematique-titre").style.color = opts.victoire ? att.couleur : def.couleur;
-  $("cinematique-sous-titre").textContent =
+  const elTitre = $("cinematique-titre"), elSous = $("cinematique-sous-titre");
+  elTitre.textContent = titre;
+  elTitre.style.color = opts.victoire ? att.couleur : def.couleur;
+  elSous.textContent =
     `${idAtt.vaisseau} (${att.nom}) contre ${idDef.vaisseau} (${def.nom})${herosTxt ? " — " + herosTxt : ""}`;
   zone.hidden = false;
+  // Pause les animations de la page derriere : la video reste fluide.
+  document.documentElement.classList.add("cine-active");
   const canvas = $("cinematique-canvas"), ctx = canvas.getContext("2d");
-  const W = Math.min(1600, zone.clientWidth || 1200), H = Math.min(1000, zone.clientHeight || 700);
-  canvas.width = W; canvas.height = H;
+  // Resolution de rendu plafonnee (le CSS etire en plein cadre) : fluide partout.
+  const echelleRendu = Math.min(1, 1280 / (zone.clientWidth || 1200));
+  const W = Math.max(320, Math.round((zone.clientWidth || 1200) * echelleRendu));
+  const H = Math.max(320, Math.round((zone.clientHeight || 700) * echelleRendu));
+  const dpr = 1; // plein ecran deja grand : 1 suffit et reste fluide
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  canvas.style.width = "100vw"; canvas.style.height = "100vh";
+  const petit = W < 640; // telephone : moins de particules, meme rendu
+  const NB = petit ? 0.45 : 1;
   // Hasard stable pour cette bataille : pas de scintillement entre images.
   let graine = 7; const rnd = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
-  const etoiles = Array.from({length:170}, () => [rnd()*W, rnd()*H, rnd()*1.8+0.4]);
-  const escadre = cote => Array.from({length:6}, (_, i) => ({
-    y:(0.18 + i*0.13) * H + (rnd()-0.5)*30, decalage:rnd()*90, taille:44 + rnd()*30, cote }));
+  // Espace : 3 couches d'etoiles (parallaxe), nebuleuse, poussiere proche.
+  const couches = [0.25, 0.55, 1].map((prof, ci) => ({ prof,
+    etoiles: Array.from({length: Math.round((90 - ci * 22) * NB) + 30}, () =>
+      ({ x: rnd() * W, y: rnd() * H, r: .5 + rnd() * (0.7 + ci * .8),
+         teinte: ["#ffffff","#cfe4ff","#ffe9c9"][Math.floor(rnd() * 3)], phase: rnd() * 7 })) }));
+  const nebuleuses = Array.from({length:5}, (_, i) => ({ x: rnd() * W, y: rnd() * H,
+    r: (0.25 + rnd() * .4) * Math.max(W, H),
+    couleur: i % 2 ? att.couleur : def.couleur, alpha: .05 + rnd() * .05 }));
+  const poussieres = Array.from({length: Math.round(26 * NB) + 8}, () =>
+    ({ x: rnd() * W, y: rnd() * H, v: 60 + rnd() * 160, l: 14 + rnd() * 40 }));
+  // Grain cinema pre-rendu, decale a chaque image.
+  const grain = document.createElement("canvas"); grain.width = grain.height = 140;
+  const gctx = grain.getContext("2d"), img = gctx.createImageData(140, 140);
+  for (let i = 0; i < img.data.length; i += 4) { const v = 110 + Math.random() * 90;
+    img.data[i] = img.data[i+1] = img.data[i+2] = v; img.data[i+3] = 14; }
+  gctx.putImageData(img, 0, 0);
+  // Planete : surface procedurale stable + nuages qui derivent.
+  const typeP = typePlaneteCinema(opts.planete);
+  const taches = Array.from({length: Math.round(90 * NB) + 40}, () => {
+    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * .92;
+    return { x: Math.cos(a) * d, y: Math.sin(a) * d, r: .035 + rnd() * .15, s: rnd() }; });
+  const nuages = Array.from({length: Math.round(16 * NB) + 7}, () => {
+    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * .8;
+    return { x: Math.cos(a) * d, y: Math.sin(a) * d, r: .14 + rnd() * .3, v: .004 + rnd() * .01 }; });
+  const lumieresVille = typeP === "ville"
+    ? Array.from({length: Math.round(260 * NB) + 90}, () => {
+        const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * .95;
+        return { x: Math.cos(a) * d, y: Math.sin(a) * d, s: rnd() }; }) : [];
+  // Escadres : 2 gros vaisseaux + 3 chasseurs par camp. Les perdants en
+  // perdent deux (explosion + chute), un gagnant fume.
+  const escadre = cote => [0,1,2,3,4].map(i => ({
+    cote, graine: rnd(), rang: i,
+    yBase: (0.16 + i * 0.17) * H + (rnd() - .5) * 26,
+    taille: (i < 2 ? 142 + rnd() * 48 : 72 + rnd() * 30) * (petit ? .6 : 1),
+    retard: i * .16 + rnd() * .1, x: 0, y: 0, angle: cote < 0 ? 0 : Math.PI,
+    chute: 0, fume: false }));
   const flotteAtt = escadre(-1), flotteDef = escadre(1);
-  const explosionsC = Array.from({length:26}, () => ({ x:W/2+(rnd()-0.5)*W*0.55, y:H/2+(rnd()-0.5)*H*0.6, t:1.2+rnd()*2.4, r:14+rnd()*34 }));
-  const duree = mouvementReduit() ? 1600 : 5200;
+  const perdants = opts.victoire ? flotteDef : flotteAtt;
+  const gagnants = opts.victoire ? flotteAtt : flotteDef;
+  perdants[1].chute = 2.55; perdants[3].chute = 3.5; gagnants[0].fume = true;
+  // Explosions : evenements + particules precalculees (feu, fumee, debris).
+  const explosions = [];
+  const ajouterExplosion = (x, y, t0, puissance) => {
+    const particules = Array.from({length: Math.round(46 * puissance * NB) + 14}, () => {
+      const a = rnd() * Math.PI * 2, v = (30 + rnd() * 190) * puissance;
+      return { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 18, vie: .5 + rnd() * 1.15,
+        taille: 2.4 + rnd() * 6.2 * puissance, genre: rnd() }; });
+    explosions.push({ x, y, t0, puissance, particules }); };
+  // Positions approximatives des vaisseaux au moment des impacts.
+  const posApprox = (v, t) => { const av = Math.min(1, Math.max(0, (t - v.retard) / 1.25));
+    const ease = 1 - Math.pow(1 - av, 3);
+    return { x: (v.cote < 0 ? -0.12 + ease * 0.34 : 1.12 - ease * 0.34) * W,
+             y: v.yBase }; };
+  [[perdants[1], 2.55, 1.15], [perdants[3], 3.5, 1.7], [gagnants[0], 2.1, .55],
+   [perdants[0], 3.05, .7], [gagnants[2], 2.85, .5]].forEach(([v, t0, p]) => {
+    const pos = posApprox(v, t0); ajouterExplosion(pos.x, pos.y, t0, p); });
+  for (let i = 0; i < 7; i++)
+    ajouterExplosion(W/2 + (rnd()-.5) * W * .5, H/2 + (rnd()-.5) * H * .55,
+      1.5 + rnd() * 2.1, .4 + rnd() * .5);
+  // Tirs : salves deterministes d'un camp vers l'autre, impacts + boucliers.
+  const tirs = [];
+  for (let i = 0; i < 34; i++) {
+    const deAtt = i % 2 === 0;
+    tirs.push({ deAtt, t0: 1.15 + i * .082 + rnd() * .05, duree: .34 + rnd() * .16,
+      src: (deAtt ? flotteAtt : flotteDef)[Math.floor(rnd() * 5)],
+      dst: (deAtt ? flotteDef : flotteAtt)[Math.floor(rnd() * 5)],
+      ecart: (rnd() - .5) * 44 }); }
+  // Escadrille de chasseurs qui traverse en diagonale.
+  const traversee = Array.from({length:5}, (_, i) => ({ decal: i * 34, dy: (i % 3 - 1) * 26 }));
+  // Fond pre-rendu une fois : degrade, nebuleuses, etoiles, vignettage.
+  const fondC = document.createElement("canvas"); fondC.width = W; fondC.height = H;
+  { const f = fondC.getContext("2d");
+    const fond = f.createRadialGradient(W/2, H*0.42, 60, W/2, H/2, Math.max(W,H) * .75);
+    fond.addColorStop(0, "#0a1122"); fond.addColorStop(.55, "#050914"); fond.addColorStop(1, "#01030a");
+    f.fillStyle = fond; f.fillRect(0, 0, W, H);
+    nebuleuses.forEach(n => { const g = f.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
+      g.addColorStop(0, rgbaHex(n.couleur, n.alpha)); g.addColorStop(1, rgbaHex(n.couleur, 0));
+      f.fillStyle = g; f.fillRect(n.x - n.r, n.y - n.r, n.r*2, n.r*2); });
+    couches.forEach(c => c.etoiles.forEach(e => { f.globalAlpha = .45 + e.r * .3;
+      f.fillStyle = e.teinte; f.beginPath(); f.arc(e.x, e.y, e.r, 0, 7); f.fill(); }));
+    f.globalAlpha = 1;
+    const vig = f.createRadialGradient(W/2, H/2, Math.min(W,H) * .42, W/2, H/2, Math.max(W,H) * .72);
+    vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, "rgba(0,0,0,.52)");
+    f.fillStyle = vig; f.fillRect(0, 0, W, H); }
+  const motifGrain = ctx.createPattern(grain, "repeat");
+  // Sprites vaisseaux pre-rendus (coque detaillee dessinee une seule fois).
+  const spriteVaisseau = (taille, graineV, camp, idt) => {
+    const dim = Math.ceil(taille * 2.5), c = document.createElement("canvas");
+    c.width = c.height = dim;
+    dessinerVaisseauCinema(c.getContext("2d"),
+      { x: dim/2, y: dim/2, taille, angle: 0, graine: graineV }, camp, idt, 1.3, {x:.55,y:.55});
+    return c; };
+  [...flotteAtt].forEach(v => v.sprite = spriteVaisseau(v.taille, v.graine, att, idAtt));
+  [...flotteDef].forEach(v => v.sprite = spriteVaisseau(v.taille, v.graine, def, idDef));
+  const spriteTraversee = spriteVaisseau(petit ? 34 : 46, .4,
+    opts.victoire ? att : def, opts.victoire ? idAtt : idDef);
+
+  // Planete pre-rendue une fois : halo, surface, terminateur, lumieres.
+  const pr0 = Math.min(W, H) * (petit ? .21 : .235);
+  const planeteC = document.createElement("canvas");
+  planeteC.width = planeteC.height = Math.ceil(pr0 * 2.9);
+  { const f = planeteC.getContext("2d"), c = planeteC.width / 2, pr = pr0;
+    const coul = opts.planete.couleurs;
+    const halo = f.createRadialGradient(c, c, pr * .92, c, c, pr * 1.34);
+    halo.addColorStop(0, rgbaHex(coul[1], .5)); halo.addColorStop(.55, rgbaHex(coul[1], .16));
+    halo.addColorStop(1, rgbaHex(coul[1], 0));
+    f.fillStyle = halo; f.beginPath(); f.arc(c, c, pr * 1.34, 0, 7); f.fill();
+    f.save(); f.beginPath(); f.arc(c, c, pr, 0, 7); f.clip();
+    const surf = f.createRadialGradient(c - pr*.55, c - pr*.55, pr*.1, c, c, pr*1.25);
+    surf.addColorStop(0, coul[0]); surf.addColorStop(.5, coul[1]); surf.addColorStop(1, coul[2]);
+    f.fillStyle = surf; f.fillRect(c - pr, c - pr, pr*2, pr*2);
+    const teinteTache = { glace:"#ffffff", desert:"#a9743a", ocean:"#7fd4a8", jungle:"#1d5c2e",
+      ville:"#8a5a24", lave:"#ff5a1a", gaz:"#fff0dd", sombre:"#171126", plaine:"#2e6b3e" }[typeP];
+    taches.forEach(tc => { f.globalAlpha = typeP === "lave" ? .45 + tc.s * .45 : .07 + tc.s * .17;
+      f.fillStyle = tc.s > .72 ? coul[0] : teinteTache;
+      f.beginPath(); f.ellipse(c + tc.x*pr, c + tc.y*pr, tc.r*pr, tc.r*pr*.62, tc.s*3, 0, 7); f.fill(); });
+    f.globalAlpha = 1;
+    if (typeP === "glace") { f.fillStyle = "rgba(255,255,255,.92)";
+      f.beginPath(); f.ellipse(c, c - pr*.93, pr*.52, pr*.2, 0, 0, 7); f.fill();
+      f.beginPath(); f.ellipse(c, c + pr*.95, pr*.44, pr*.17, 0, 0, 7); f.fill(); }
+    if (typeP === "lave") { f.strokeStyle = "rgba(255,140,30,.9)"; f.lineWidth = 2;
+      taches.slice(0, 16).forEach(tc => { f.beginPath();
+        f.moveTo(c + tc.x*pr, c + tc.y*pr);
+        f.lineTo(c + (tc.x + .16) * pr, c + (tc.y + .1) * pr); f.stroke(); }); }
+    const term = f.createLinearGradient(c - pr, c - pr, c + pr, c + pr);
+    term.addColorStop(0, "rgba(0,0,10,0)"); term.addColorStop(.52, "rgba(0,0,12,.08)");
+    term.addColorStop(.78, "rgba(0,0,14,.62)"); term.addColorStop(1, "rgba(0,0,16,.94)");
+    f.fillStyle = term; f.fillRect(c - pr, c - pr, pr*2, pr*2);
+    lumieresVille.forEach(l => { const nuit = (l.x + l.y) / 2; if (nuit < .05) return;
+      f.globalAlpha = Math.min(1, nuit * 1.7) * (.55 + l.s * .45);
+      f.fillStyle = l.s > .8 ? "#fff3c4" : "#ffb45e";
+      f.fillRect(c + l.x*pr, c + l.y*pr, 2.1, 1.5); });
+    f.globalAlpha = 1;
+    f.strokeStyle = rgbaHex(coul[0], .75); f.lineWidth = 2.4;
+    f.beginPath(); f.arc(c, c, pr - 1.2, Math.PI * .72, Math.PI * 1.62); f.stroke();
+    f.restore(); }
+  const reduit = mouvementReduit();
+  const duree = reduit ? 1600 : 5800;
   const debut = performance.now();
+  let frames = 0, dernier = debut; const intervalles = [];
   return new Promise(resolve => {
     let fini = false, raf = 0;
     const terminer = () => { if (fini) return; fini = true; cancelAnimationFrame(raf);
-      zone.hidden = true; cinematiqueEnCours = false; resolve(); };
+      zone.hidden = true; cinematiqueEnCours = false;
+      document.documentElement.classList.remove("cine-active");
+      const tries = [...intervalles].sort((a,b)=>a-b);
+      const mediane = tries.length ? tries[Math.floor(tries.length/2)] : 0;
+      window.__cineStats = { frames, fps: mediane ? Math.round(1000 / mediane) : 0,
+        msParImage: Math.round(mediane * 10) / 10 };
+      resolve(); };
     $("cinematique-passer").onclick = terminer;
-    setTimeout(terminer, duree + 1200); // filet si onglet en arriere-plan
+    setTimeout(terminer, duree + 1500); // filet si onglet en arriere-plan
     const dessiner = maintenant => {
-      const t = mouvementReduit() ? 4.4 : (maintenant - debut) / 1000;
-      ctx.fillStyle = "#030712"; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "#e5e7eb";
-      etoiles.forEach(([x,y,r]) => { ctx.globalAlpha = 0.35 + r/3; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); });
+      const t = reduit ? 4.9 : (maintenant - debut) / 1000;
+      frames++; if (frames > 1) intervalles.push(maintenant - dernier); dernier = maintenant;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Camera : travelling lent + zoom, secousse aux grosses explosions.
+      const zoom = reduit ? 1.05 : 1 + Math.min(1, t / 5.8) * .085;
+      let secX = 0, secY = 0;
+      explosions.forEach(e => { const age = t - e.t0;
+        if (age > 0 && age < .45 && e.puissance > 1) { const f = (1 - age / .45) * 7 * e.puissance;
+          secX += Math.sin(t * 91) * f; secY += Math.cos(t * 83) * f; } });
+      const camX = Math.sin(Math.min(1, t / 5.8) * Math.PI) * W * .012;
+      ctx.translate(W/2 + secX, H/2 + secY); ctx.scale(zoom, zoom);
+      ctx.translate(-W/2 + camX, -H/2);
+      ctx.drawImage(fondC, -W*.06, -H*.06, W*1.12, H*1.12);
+      couches[2].etoiles.slice(0, 34).forEach(e => {
+        const x = ((e.x - t * 9 - camX * 2) % W + W) % W;
+        ctx.globalAlpha = .3 + .65 * Math.abs(Math.sin(t * 1.6 + e.phase));
+        ctx.fillStyle = e.teinte; ctx.beginPath(); ctx.arc(x, e.y, e.r + .4, 0, 7); ctx.fill(); });
       ctx.globalAlpha = 1;
-      // Planete visee au centre, ses vraies couleurs.
-      const px = W/2, py = H/2, pr = Math.min(W,H)*0.19;
-      const grad = ctx.createRadialGradient(px-pr*0.4, py-pr*0.4, pr*0.1, px, py, pr);
-      grad.addColorStop(0, opts.planete.couleurs[0]); grad.addColorStop(0.55, opts.planete.couleurs[1]); grad.addColorStop(1, opts.planete.couleurs[2]);
-      ctx.beginPath(); ctx.arc(px, py, pr, 0, 7); ctx.fillStyle = grad; ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = opts.victoire && t > 3.6 ? att.couleur : def.couleur; ctx.stroke();
-      ctx.fillStyle = "#fff"; ctx.font = `700 ${Math.max(18, pr*0.22)}px Orbitron, sans-serif`;
-      ctx.textAlign = "center"; ctx.fillText(opts.planete.nom.toUpperCase(), px, py + pr + 36);
-      const avance = Math.min(1, t / 1.4), recul = Math.max(0, t - 3.6);
-      const placer = (flotte, camp, idt, gagnant) => flotte.forEach((v, i) => {
-        const baseX = v.cote < 0 ? W*0.06 + avance*W*0.20 : W*0.94 - avance*W*0.20;
-        let x = baseX + v.cote * v.decalage * 0.4, y = v.y + Math.sin(t*1.4 + i*1.7) * 7;
-        if (t > 3.6 && !gagnant) { x += v.cote * recul * W * 0.10; y += (i % 2 ? 1 : -1) * recul * 26; }
-        if (t > 3.6 && gagnant) x += -v.cote * recul * W * 0.045;
-        v.x = x; v.yActuel = y;
-        dessinerVaisseauCinema(ctx, x, y, v.taille, v.cote < 0 ? 0 : Math.PI, idt.forme, camp.couleur, idt.tir);
-      });
-      placer(flotteAtt, att, idAtt, opts.victoire);
-      placer(flotteDef, def, idDef, !opts.victoire);
-      // Tirs laser aux couleurs des camps pendant l'affrontement.
-      if (t > 1.1 && t < 3.8) {
-        for (let i = 0; i < 14; i++) {
-          const deAtt = i % 2 === 0, src = (deAtt ? flotteAtt : flotteDef)[i % 6];
-          const cibleV = (deAtt ? flotteDef : flotteAtt)[(i*2+1) % 6];
-          const ph = (t*2.6 + i*0.37) % 1;
-          const x1 = src.x + (cibleV.x-src.x)*ph, y1 = src.yActuel + (cibleV.yActuel-src.yActuel)*ph;
-          ctx.strokeStyle = deAtt ? idAtt.tir : idDef.tir; ctx.lineWidth = 3;
-          ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 9;
-          ctx.beginPath(); ctx.moveTo(x1, y1);
-          ctx.lineTo(x1 + (cibleV.x-src.x)*0.045, y1 + (cibleV.yActuel-src.yActuel)*0.045); ctx.stroke();
-        }
-        ctx.shadowBlur = 0;
-      }
-      explosionsC.forEach(e => {
-        const age = t - e.t; if (age < 0 || age > 0.65) return;
-        const r = e.r * (age/0.65);
-        const g2 = ctx.createRadialGradient(e.x,e.y,1,e.x,e.y,Math.max(2,r));
-        g2.addColorStop(0,"rgba(255,255,220,.95)"); g2.addColorStop(0.45,"rgba(255,150,40,.85)"); g2.addColorStop(1,"rgba(255,60,0,0)");
-        ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(e.x,e.y,Math.max(2,r),0,7); ctx.fill();
-      });
+      // Planete pre-rendue, nuages dynamiques par-dessus.
+      const px = W/2, py = H*0.47, pr = Math.min(W, H) * (petit ? .21 : .235);
+      ctx.drawImage(planeteC, px - planeteC.width/2, py - planeteC.height/2);
+      ctx.save(); ctx.beginPath(); ctx.arc(px, py, pr, 0, 7); ctx.clip();
+      nuages.forEach(n => { const nx = px + (((n.x + t * n.v + 1) % 2) - 1) * pr;
+        ctx.globalAlpha = .16; ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.ellipse(nx, py + n.y*pr, n.r*pr, n.r*pr*.4, 0, 0, 7); ctx.fill(); });
+      ctx.globalAlpha = 1; ctx.restore();
+      // Anneau de l'issue, discret, une fois la bataille decidee.
+      if (t > 3.9) { ctx.globalAlpha = Math.min(1, (t - 3.9) / .7) * .8;
+        ctx.strokeStyle = opts.victoire ? att.couleur : def.couleur; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(px, py, pr + 7, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+      ctx.fillStyle = "rgba(255,255,255,.92)";
+      ctx.font = `700 ${Math.max(15, pr * .17)}px Orbitron, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(0,0,0,.75)";
+      ctx.fillText(opts.planete.nom.toUpperCase(), px + 2, py + pr + Math.max(26, pr * .24) + 2);
+      ctx.fillStyle = "rgba(255,255,255,.94)";
+      ctx.fillText(opts.planete.nom.toUpperCase(), px, py + pr + Math.max(26, pr * .24));
+      // Positions des vaisseaux selon le rythme : arrivee, combat, retraite.
+      const placer = flotte => flotte.forEach((v, i) => {
+        const av = Math.min(1, Math.max(0, (t - v.retard) / 1.25));
+        const ease = 1 - Math.pow(1 - av, 3);
+        let x = (v.cote < 0 ? -0.12 + ease * 0.34 : 1.12 - ease * 0.34) * W;
+        let y = v.yBase + Math.sin(t * 1.15 + i * 1.9 + v.graine * 6) * 6;
+        v.angle = (v.cote < 0 ? 0 : Math.PI) + Math.sin(t * .9 + i * 2.2) * .035;
+        const gagnant = flotte === gagnants;
+        if (t > 3.95 && !gagnant && !v.chute) { // perdants qui fuient
+          const f = Math.min(1, (t - 3.95) / 1.5);
+          x += v.cote * f * f * W * .3; y += (i % 2 ? 1 : -1) * f * 60;
+          v.angle += v.cote * f * .22; }
+        if (t > 3.95 && gagnant) x += -v.cote * Math.min(1, (t - 3.95) / 1.5) * W * .035;
+        if (v.chute && t > v.chute) { // touche : tournoie, fume, tombe
+          const age = t - v.chute;
+          y += age * age * 66; x += v.cote * age * 26;
+          v.angle += (v.cote < 0 ? 1 : -1) * age * 1.5; }
+        v.x = x; v.y = y; });
+      placer(flotteAtt); placer(flotteDef);
+      const lumiere = { x: .55, y: .55 }; // ombre opposee au terminateur
+      const dessinerFlotte = (flotte, camp, idt) => flotte.forEach(v => {
+        if (v.chute && t > v.chute + 1.65) return; // epave disloquee
+        ctx.save(); ctx.translate(v.x, v.y); ctx.rotate(v.angle);
+        ctx.drawImage(v.sprite, -v.sprite.width/2, -v.sprite.height/2); ctx.restore();
+        // Fumee des vaisseaux touches.
+        if ((v.fume && t > 2.1) || (v.chute && t > v.chute)) {
+          for (let k = 0; k < Math.round(13 * NB) + 5; k++) {
+            const age = ((t * .85 + k * .19 + v.graine) % 1.15);
+            const sx = v.x - Math.cos(v.angle) * v.taille * .3 + Math.sin(k * 7.3) * 9 - age * 34 * v.cote;
+            const sy = v.y - Math.sin(v.angle) * v.taille * .3 - age * 52;
+            ctx.globalAlpha = .34 * (1 - age / 1.15);
+            ctx.fillStyle = k % 3 ? "#3a3f47" : "#15181e";
+            ctx.beginPath(); ctx.arc(sx, sy, 4 + age * 17, 0, 7); ctx.fill(); }
+          ctx.globalAlpha = 1; } });
+      dessinerFlotte(flotteAtt, att, idAtt);
+      dessinerFlotte(flotteDef, def, idDef);
+      // Escadrille qui traverse en diagonale pendant l'echange.
+      if (t > 1.7 && t < 3.5) { const f = (t - 1.7) / 1.8;
+        traversee.forEach(tr => { const x = (opts.victoire ? f : 1 - f) * W * 1.15 - W * .07
+            + (opts.victoire ? -tr.decal : tr.decal);
+          const y = H * .78 - f * H * .5 + tr.dy;
+          ctx.save(); ctx.translate(x, y);
+          ctx.rotate(opts.victoire ? -0.42 : Math.PI + 0.42);
+          ctx.drawImage(spriteTraversee, -spriteTraversee.width/2, -spriteTraversee.height/2);
+          ctx.restore(); }); }
+      // Tirs laser : coeur blanc + halo couleur, impact flash + bouclier.
+      ctx.lineCap = "round";
+      tirs.forEach(tir => { const age = t - tir.t0; if (age < 0 || age > tir.duree + .22) return;
+        const sx = tir.src.x + (tir.deAtt ? 1 : -1) * tir.src.taille * .42, sy = tir.src.y;
+        const dx = tir.dst.x, dy = tir.dst.y + tir.ecart;
+        const ph = Math.min(1, age / tir.duree);
+        const bx = sx + (dx - sx) * ph, by = sy + (dy - sy) * ph;
+        const couleurTir = tir.deAtt ? idAtt.tir : idDef.tir;
+        if (ph < 1) { const ux = (dx - sx), uy = (dy - sy), long = Math.hypot(ux, uy) || 1;
+          const lx = ux / long * 34, ly = uy / long * 34;
+          ctx.strokeStyle = rgbaHex(couleurTir, .4); ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.moveTo(bx - lx, by - ly); ctx.lineTo(bx, by); ctx.stroke();
+          ctx.strokeStyle = couleurTir; ctx.lineWidth = 3.4;
+          ctx.beginPath(); ctx.moveTo(bx - lx, by - ly); ctx.lineTo(bx, by); ctx.stroke();
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(bx - lx * .8, by - ly * .8); ctx.lineTo(bx, by); ctx.stroke(); }
+        else { const ia = (age - tir.duree) / .22; // impact
+          const g = ctx.createRadialGradient(dx, dy, 0, dx, dy, 30 * (1 - ia * .4));
+          g.addColorStop(0, `rgba(255,255,255,${.9 * (1 - ia)})`);
+          g.addColorStop(.4, rgbaHex(couleurTir, .65 * (1 - ia)));
+          g.addColorStop(1, rgbaHex(couleurTir, 0));
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(dx, dy, 30, 0, 7); ctx.fill();
+          if (tir.dst.rang < 2) { // bouclier qui ondule sur les gros vaisseaux
+            ctx.globalAlpha = .55 * (1 - ia);
+            ctx.strokeStyle = tir.deAtt ? idDef.tir : idAtt.tir; ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(tir.dst.x, tir.dst.y, tir.dst.taille * (.58 + ia * .1),
+              tir.dst.taille * .34, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; } } });
+      // Explosions en particules : flash, feu, fumee, debris, onde de choc.
+      explosions.forEach(e => { const age = t - e.t0; if (age < 0 || age > 1.7) return;
+        if (age < .16) { const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, 66 * e.puissance);
+          g.addColorStop(0, "rgba(255,255,240,.96)"); g.addColorStop(.35, "rgba(255,190,90,.75)");
+          g.addColorStop(1, "rgba(255,90,20,0)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.x, e.y, 66 * e.puissance, 0, 7); ctx.fill(); }
+        const onde = age / 1.1;
+        if (onde < 1) { ctx.globalAlpha = .4 * (1 - onde); ctx.strokeStyle = "#ffd9a0";
+          ctx.lineWidth = 2.6; ctx.beginPath();
+          ctx.arc(e.x, e.y, 14 + onde * 118 * e.puissance, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+        e.particules.forEach(p => { if (age > p.vie) return; const f = age / p.vie;
+          const x = e.x + p.vx * age * (1 - f * .35), y = e.y + p.vy * age + age * age * 34;
+          if (p.genre < .55) { // feu
+            ctx.globalAlpha = (1 - f) * .95;
+            ctx.fillStyle = f < .3 ? "#fff3c4" : f < .62 ? "#ff9a2e" : "#e63c14";
+            ctx.beginPath(); ctx.arc(x, y, p.taille * (1.5 - f), 0, 7); ctx.fill(); }
+          else if (p.genre < .85) { // fumee
+            ctx.globalAlpha = .3 * (1 - f); ctx.fillStyle = "#262b33";
+            ctx.beginPath(); ctx.arc(x, y - age * 22, p.taille * (2.4 + f * 3.4), 0, 7); ctx.fill(); }
+          else { // debris incandescent
+            ctx.globalAlpha = 1 - f; ctx.strokeStyle = "#ffc46b"; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.moveTo(x, y);
+            ctx.lineTo(x - p.vx * .05, y - p.vy * .05); ctx.stroke(); } });
+        ctx.globalAlpha = 1; });
+      // Poussiere au premier plan, rapide et floue.
+      ctx.strokeStyle = "rgba(220,232,255,.28)"; ctx.lineWidth = 1.4;
+      poussieres.forEach(p => { const x = ((p.x - t * p.v) % (W + 120) + W + 120) % (W + 120) - 60;
+        ctx.beginPath(); ctx.moveTo(x, p.y); ctx.lineTo(x + p.l, p.y + p.l * .14); ctx.stroke(); });
+      // Grain cinema (motif decale) + bandes.
+      ctx.save(); ctx.globalAlpha = .5;
+      ctx.translate(-Math.floor(Math.random() * 70), -Math.floor(Math.random() * 70));
+      ctx.fillStyle = motifGrain; ctx.fillRect(0, 0, W + 140, H + 140);
+      ctx.restore();
+      const bande = Math.min(64, H * .075) * Math.min(1, t / .55);
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, bande); ctx.fillRect(0, H - bande, W, bande);
+      // Titre en fondu a la resolution.
+      const fondu = reduit ? 1 : Math.min(1, Math.max(0, (t - 4.0) / .75));
+      elTitre.style.opacity = fondu; elSous.style.opacity = fondu;
+      elTitre.style.transform = `translateY(${(1 - fondu) * 16}px)`;
       if (maintenant - debut >= duree) { terminer(); return; }
       raf = requestAnimationFrame(dessiner);
     };

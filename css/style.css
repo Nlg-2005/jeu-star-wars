@@ -1880,10 +1880,16 @@ html { scrollbar-width: thin; scrollbar-color: #7f1d1d #0b0b0d; }
 
 
 /* Cinematique de bataille plein cadre : canvas + issue + bouton Passer. */
-.cinematique-bataille { position: fixed; inset: 0; z-index: 10001; background: #030712; }
+.cinematique-bataille { position: fixed; inset: 0; z-index: 10001; background: #01030a; display: flex; align-items: center; justify-content: center; }
 .cinematique-bataille[hidden] { display: none !important; }
-.cinematique-bataille canvas { width: 100%; height: 100%; display: block; }
+.cinematique-bataille canvas { display: block; max-width: 100vw; max-height: 100vh; }
 .cinematique-passer { position: absolute; top: 16px; right: 16px; z-index: 2; min-height: 48px; padding: 10px 22px; }
 .cinematique-texte { position: absolute; left: 0; right: 0; bottom: 4vh; text-align: center; pointer-events: none; padding: 0 16px; }
 .cinematique-titre { font-family: Orbitron, sans-serif; font-weight: 800; font-size: clamp(1.5rem, 5vw, 3.2rem); margin: 0; text-shadow: 0 2px 18px #000, 0 0 34px currentColor; }
 .cinematique-sous-titre { color: #e4e4e7; font-size: clamp(.95rem, 2.4vw, 1.25rem); margin: 8px 0 0; text-shadow: 0 1px 10px #000; }
+
+/* Pas de repositionnement automatique du defilement par le navigateur. */
+html, body { overflow-anchor: none; }
+
+/* Pendant la video, les animations de la page derriere sont en pause. */
+.cine-active *, .cine-active *::before, .cine-active *::after { animation-play-state: paused !important; }
