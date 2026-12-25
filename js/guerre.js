@@ -1,0 +1,2007 @@
+// Guerre Galactique : campagne militaire tour par tour.
+// Couleurs par camp, heros, trajets de flotte visibles, batailles probabilistes.
+// const = une boite dont le contenu ne change pas pendant la partie.
+// FACTIONS : les 12 camps jouables, chacun avec ses planetes de depart et ses heros.
+const FACTIONS = [
+  { id:"republique", nom:"République galactique", couleur:"#38bdf8", capitale:"Coruscant", base:"Coruscant", depart:["Coruscant","Alderaan","Corellia"], reserves:["Naboo","Kamino","Kashyyyk","Utapau"], rival:"separatistes",
+    desc:"La grande armée clone, menée par les Jedi. Équilibrée, disciplinée, immense.",
+    unites:["croiseurs Venator","chasseurs ARC-170","soldats clones de la 501e","canonnières LAAT","généraux Jedi"],
+    heros:[
+      { nom:"Obi-Wan Kenobi", titre:"Maître Jedi, le Négociateur", desc:"Calme et défense parfaite : moins de pertes, moral solide.", puissance:1.12, pertes:0.75, moral:4 },
+      { nom:"Anakin Skywalker", titre:"Le héros sans peur", desc:"Assaut fulgurant : grosse puissance, mais il fonce tête baissée.", puissance:1.28, pertes:1.15, moral:2 },
+      { nom:"Yoda", titre:"Grand Maître de l'Ordre", desc:"Sagesse et Force : les troupes tiennent bon, le moral grimpe.", puissance:1.18, pertes:0.85, moral:8 },
+      { nom:"Ahsoka Tano", titre:"Padawan d'Anakin", desc:"Rapide et imprévisible : elle perce les lignes sans s'y enliser.", puissance:1.16, pertes:0.75, moral:5 },
+      { nom:"Mace Windu", titre:"Maître du Conseil Jedi", desc:"Vaapad et autorité : assaut dur, pertes assumées.", puissance:1.24, pertes:0.9, moral:4 },
+      { nom:"Capitaine Rex", titre:"Commandant de la 501e", desc:"Le meilleur des clones : discipline et moral au front.", puissance:1.14, pertes:0.8, moral:6 }
+    ],
+    puissance:1.0, nombre:1.1, moral:75, credits:70, flotte:105,
+    speciale:{ nom:"Charge Jedi", desc:"Les Jedi mènent l'assaut au sol : gros bonus au débarquement.", bonus:1.32, cout:10 } },
+  { id:"separatistes", nom:"Séparatistes", couleur:"#a78bfa", capitale:"Geonosis", base:"Geonosis", depart:["Geonosis","Mustafar","Utapau"], reserves:["Felucia","Naboo","Kashyyyk","Tatooine"], rival:"republique",
+    desc:"Des milliards de droïdes de combat. Faibles un par un, écrasants en masse.",
+    unites:["frégates Munificent","chasseurs vautours","droïdes B1 en vagues","super droïdes B2","chars AAT"],
+    heros:[
+      { nom:"Général Grievous", titre:"Chasseur de Jedi", desc:"Terreur au sol : puissance brute, pertes lourdes assumées.", puissance:1.25, pertes:1.2, moral:0 },
+      { nom:"Comte Dooku", titre:"Seigneur Tyranus", desc:"Stratège froid : bataille précise, peu de gaspillage.", puissance:1.18, pertes:0.8, moral:3 },
+      { nom:"Asajj Ventress", titre:"Assassin du côté obscur", desc:"Frappes dans l'ombre : efficace et économe en troupes.", puissance:1.15, pertes:0.7, moral:1 },
+      { nom:"Dark Maul", titre:"Seigneur Sith à double lame", desc:"Haine pure : il taille dans les rangs, sans pitié ni prudence.", puissance:1.27, pertes:1.1, moral:1 },
+      { nom:"Nute Gunray", titre:"Vice-roi de la Fédération du commerce", desc:"Lâche mais riche : ses crédits paient les armées de droïdes.", puissance:1.06, pertes:0.95, moral:2 },
+      { nom:"Wat Tambor", titre:"Contremaître du Techno-Syndicat", desc:"Ses usines produisent sans fin : la machine de guerre tourne.", puissance:1.12, pertes:0.85, moral:1 },
+      { nom:"Dark Sidious", titre:"L'ombre derrière la guerre", desc:"Palpatine en secret : il manipule les deux camps depuis Coruscant.", puissance:1.22, pertes:0.9, moral:6 }
+    ],
+    puissance:0.85, nombre:1.5, moral:62, credits:80, flotte:125,
+    speciale:{ nom:"Vague de droïdes", desc:"On noie l'ennemi sous le nombre : pression énorme.", bonus:1.24, cout:5 } },
+  { id:"empire", nom:"Empire galactique", couleur:"#e10600", capitale:"Coruscant", base:"Coruscant", depart:["Coruscant","Mustafar","Scarif"], reserves:["Kamino","Bespin","Geonosis","Utapau"], rival:"rebelles",
+    desc:"Destroyers stellaires, stormtroopers, peur. La machine de guerre la plus puissante.",
+    unites:["destroyers stellaires impériaux","chasseurs TIE","stormtroopers","marcheurs AT-AT","bombardiers TIE"],
+    heros:[
+      { nom:"Dark Vador", titre:"Seigneur Sith, poing de l'Empereur", desc:"Sa seule présence brise les lignes ennemies.", puissance:1.32, pertes:0.9, moral:5 },
+      { nom:"Empereur Palpatine", titre:"Maître de la galaxie", desc:"La peur gouverne : moral des troupes au maximum.", puissance:1.15, pertes:0.95, moral:10 },
+      { nom:"Grand Amiral Thrawn", titre:"Le stratège chiss", desc:"Il a étudié l'ennemi : bataille chirurgicale, pertes minimales.", puissance:1.2, pertes:0.65, moral:3 },
+      { nom:"Grand Moff Tarkin", titre:"Gouverneur de la Bordure Extérieure", desc:"La doctrine de la peur : efficace, mais les pertes ne comptent pas.", puissance:1.14, pertes:1.05, moral:6 },
+      { nom:"Général Veers", titre:"Commandant des AT-AT", desc:"L'assaut blindé parfait, comme sur Hoth.", puissance:1.18, pertes:0.85, moral:3 }
+    ],
+    puissance:1.18, nombre:1.05, moral:80, credits:75, flotte:118,
+    speciale:{ nom:"Bombardement orbital", desc:"Les destroyers rasent les défenses depuis l'orbite.", bonus:1.38, cout:15 } },
+  { id:"rebelles", nom:"Alliance rebelle", couleur:"#fb923c", capitale:"Hoth", base:"Hoth", depart:["Hoth","Endor","Alderaan"], reserves:["Dagobah","Bespin","Tatooine","Kashyyyk"], rival:"empire",
+    desc:"Petite, mobile, insaisissable. Des X-wing, des héros, et l'espoir comme arme.",
+    unites:["croiseurs Mon Calamari","X-wing","commandos rebelles","Y-wing","snowspeeders"],
+    heros:[
+      { nom:"Luke Skywalker", titre:"Le dernier Jedi", desc:"Un tir impossible, un moral qui s'envole.", puissance:1.24, pertes:0.85, moral:7 },
+      { nom:"Leia Organa", titre:"Princesse et générale", desc:"Elle tient la Rébellion ensemble, même sous le feu.", puissance:1.1, pertes:0.8, moral:10 },
+      { nom:"Han Solo", titre:"Contrebandier devenu héros", desc:"Imprévisible : coups audacieux, pertes limitées.", puissance:1.16, pertes:0.7, moral:4 },
+      { nom:"Chewbacca", titre:"Le Wookiee du Faucon", desc:"Force brute et loyauté : il arrache les lignes ennemies.", puissance:1.18, pertes:0.8, moral:5 },
+      { nom:"Amiral Ackbar", titre:"Commandant de la flotte rebelle", desc:"Vétéran Mon Calamari des grandes batailles spatiales.", puissance:1.17, pertes:0.75, moral:4 },
+      { nom:"Lando Calrissian", titre:"Le joueur devenu général", desc:"Charme et bluff : l'ennemi ne voit jamais le coup venir.", puissance:1.13, pertes:0.75, moral:5 },
+      { nom:"Obi-Wan Kenobi", titre:"Le vieil ermite, guide de Luke", desc:"Depuis l'exil, sa sagesse guide la Rébellion et protège ses héros.", puissance:1.14, pertes:0.75, moral:8 },
+      { nom:"Yoda", titre:"Maître en exil sur Dagobah", desc:"Il forme Luke et veille sur la Rébellion par la Force.", puissance:1.18, pertes:0.8, moral:10 },
+      { nom:"Ahsoka Tano", titre:"Fulcrum, agent de la Rébellion", desc:"Renseignements et frappes précises dans l'ombre de l'Empire.", puissance:1.16, pertes:0.72, moral:5 },
+      { nom:"Hera Syndulla", titre:"Pilote du Ghost, libératrice de Lothal", desc:"Meneuse née : ses équipages la suivent partout.", puissance:1.15, pertes:0.78, moral:6 }
+    ],
+    puissance:1.02, nombre:0.9, moral:90, credits:55, flotte:80,
+    speciale:{ nom:"Frappe éclair", desc:"Attaque surprise puis repli : très efficace, peu de pertes.", bonus:1.3, cout:5 } },
+  { id:"nouvelle-republique", nom:"Nouvelle République", couleur:"#4ade80", capitale:"Coruscant", base:"Coruscant", depart:["Coruscant","Naboo","Corellia"], reserves:["Kashyyyk","Jakku","Endor","Bespin"], rival:"premier-ordre",
+    desc:"L'héritière de la Rébellion, devenue un État : flotte régulière et pilotes d'élite.",
+    unites:["croiseurs de la Nouvelle République","X-wing T-70","soldats de la République","frégates Nebulon","escadrons de chasse"],
+    heros:[
+      { nom:"Leia Organa", titre:"Générale Organa, sénatrice", desc:"Autorité naturelle : moral et discipline.", puissance:1.12, pertes:0.8, moral:9 },
+      { nom:"Amiral Ackbar", titre:"Le piège, il le voit venir", desc:"Vétéran des grandes batailles spatiales.", puissance:1.18, pertes:0.75, moral:4 },
+      { nom:"Mon Mothma", titre:"Chancelière", desc:"La République derrière elle : crédits et moral.", puissance:1.05, pertes:0.9, moral:8 },
+      { nom:"Wedge Antilles", titre:"As de l'Escadron Rogue", desc:"Le pilote qui a survécu aux deux Étoiles de la Mort.", puissance:1.19, pertes:0.72, moral:4 },
+      { nom:"Hera Syndulla", titre:"Générale, pilote du Ghost", desc:"Elle a libéré Lothal : meneuse née, moral de fer.", puissance:1.16, pertes:0.78, moral:6 },
+      { nom:"Luke Skywalker", titre:"Le Jedi qui a racheté Vador", desc:"Son nom seul rallie des mondes entiers à la République.", puissance:1.22, pertes:0.85, moral:8 },
+      { nom:"Han Solo", titre:"Général de la Nouvelle République", desc:"Le contrebandier devenu général, toujours imprévisible.", puissance:1.15, pertes:0.72, moral:4 },
+      { nom:"Chewbacca", titre:"Héros de la libération de Kashyyyk", desc:"Force brute et loyauté au service de la République.", puissance:1.17, pertes:0.8, moral:5 }
+    ],
+    puissance:1.05, nombre:1.0, moral:78, credits:70, flotte:98,
+    speciale:{ nom:"Escadron d'élite", desc:"Les meilleurs pilotes de la galaxie ouvrent la voie.", bonus:1.3, cout:10 } },
+  { id:"premier-ordre", nom:"Premier Ordre", couleur:"#ff2d78", capitale:"Exegol", base:"Exegol", depart:["Exegol","Jakku","Takodana"], reserves:["Mustafar","Endor","Scarif","Bespin"], rival:"resistance",
+    desc:"L'héritier fanatique de l'Empire : stormtroopers conditionnés dès l'enfance.",
+    unites:["destroyers de classe Resurgent","chasseurs TIE/fo","stormtroopers du Premier Ordre","marcheurs AT-M6","dreadnoughts"],
+    heros:[
+      { nom:"Kylo Ren", titre:"Maître des Chevaliers de Ren", desc:"Colère dévastatrice, difficile à canaliser.", puissance:1.3, pertes:1.1, moral:3 },
+      { nom:"Général Hux", titre:"L'orateur fanatique", desc:"Discours et discipline de fer : le moral tient.", puissance:1.1, pertes:0.9, moral:8 },
+      { nom:"Capitaine Phasma", titre:"L'armure chromée", desc:"Ses stormtroopers ne reculent jamais.", puissance:1.18, pertes:0.85, moral:5 },
+      { nom:"Empereur Palpatine", titre:"L'Empereur ressuscité d'Exegol", desc:"Depuis les ombres, il tire toutes les ficelles.", puissance:1.24, pertes:0.95, moral:8 },
+      { nom:"Snoke", titre:"Guide Suprême", desc:"Voix dans la tête de Kylo : la peur comme discipline.", puissance:1.18, pertes:1.0, moral:5 }
+    ],
+    puissance:1.2, nombre:1.0, moral:85, credits:65, flotte:103,
+    speciale:{ nom:"Terreur absolue", desc:"La peur brise le moral ennemi avant le premier tir.", bonus:1.33, cout:10 } },
+  { id:"resistance", nom:"Résistance", couleur:"#facc15", capitale:"Ahch-To", base:"Ahch-To", depart:["Ahch-To","Takodana","Bespin"], reserves:["Jakku","Endor","Dagobah","Scarif"], rival:"premier-ordre",
+    desc:"Une poignée de pilotes et de héros face à une armée. Chaque victoire compte double.",
+    unites:["croiseur Raddus","X-wing de la Résistance","combattants de la Résistance","bombardiers lourds","A-wing"],
+    heros:[
+      { nom:"Rey", titre:"La Jedi de Jakku", desc:"La Force est avec elle, et avec ses troupes.", puissance:1.26, pertes:0.85, moral:7 },
+      { nom:"Poe Dameron", titre:"Le meilleur pilote de la Résistance", desc:"As de l'espace : l'orbite lui appartient.", puissance:1.2, pertes:0.75, moral:5 },
+      { nom:"Finn", titre:"Le stormtrooper repenti", desc:"Il connaît l'ennemi de l'intérieur.", puissance:1.12, pertes:0.8, moral:6 },
+      { nom:"Leia Organa", titre:"Générale de la Résistance", desc:"L'âme de la Résistance : on ne lâche rien devant elle.", puissance:1.12, pertes:0.8, moral:10 },
+      { nom:"Rose Tico", titre:"Mécanicienne au grand cœur", desc:"Elle répare tout, même le moral des troupes.", puissance:1.08, pertes:0.8, moral:7 },
+      { nom:"Han Solo", titre:"Le contrebandier légendaire", desc:"Il revient toujours au pire moment, Faucon en tête.", puissance:1.16, pertes:0.7, moral:4 },
+      { nom:"Chewbacca", titre:"Copilote du Faucon Millenium", desc:"200 ans de guerre : rien ne l'arrête.", puissance:1.18, pertes:0.8, moral:5 },
+      { nom:"Lando Calrissian", titre:"Il rallie la galaxie à Exegol", desc:"Son appel rassemble la flotte des citoyens au pire moment.", puissance:1.13, pertes:0.75, moral:7 },
+      { nom:"Wedge Antilles", titre:"As revenu pour le dernier combat", desc:"Le pilote des deux Étoiles de la Mort reprend du service.", puissance:1.18, pertes:0.72, moral:4 },
+      { nom:"Amiral Ackbar", titre:"Commandant de la flotte de la Résistance", desc:"Vétéran qui voit venir les pièges avant tout le monde.", puissance:1.16, pertes:0.75, moral:4 }
+    ],
+    puissance:0.98, nombre:0.82, moral:95, credits:50, flotte:70,
+    speciale:{ nom:"Dernier espoir", desc:"Quand tout semble perdu, la Résistance se bat deux fois plus fort.", bonus:1.42, cout:5 } },
+  { id:"mandaloriens", nom:"Mandaloriens", couleur:"#c7d2e0", capitale:"Mandalore", base:"Mandalore", depart:["Mandalore","Tatooine","Kamino"], reserves:["Takodana","Bespin","Utapau","Felucia"], rival:"empire",
+    desc:"Le peuple guerrier au beskar. Peu nombreux, mais chacun vaut dix soldats.",
+    unites:["vaisseaux de guerre mandaloriens","guerriers en beskar","jetpacks et lance-flammes","chasseurs de primes","commandos mandaloriens"],
+    heros:[
+      { nom:"Bo-Katan Kryze", titre:"Héritière de Mandalore", desc:"Elle mène les clans au combat, jetpack au dos.", puissance:1.24, pertes:0.85, moral:6 },
+      { nom:"Din Djarin", titre:"Le Mandalorien", desc:"« Telle est la voie. » Calme, précis, implacable.", puissance:1.2, pertes:0.7, moral:4 },
+      { nom:"Boba Fett", titre:"Le chasseur de primes légendaire", desc:"Il ne rate jamais sa cible. Jamais.", puissance:1.22, pertes:0.75, moral:3 },
+      { nom:"Sabine Wren", titre:"Guerrière et artiste du clan Wren", desc:"Explosifs, jetpack et couleurs : l'assaut en spectacle.", puissance:1.17, pertes:0.78, moral:5 },
+      { nom:"Fennec Shand", titre:"Assassin d'élite", desc:"Un tir, une cible : chirurgicale et économe.", puissance:1.15, pertes:0.68, moral:2 },
+      { nom:"Dark Maul", titre:"Maître du Collectif de l'Ombre", desc:"Il a régné sur Mandalore par les syndicats du crime.", puissance:1.24, pertes:1.08, moral:1 }
+    ],
+    puissance:1.42, nombre:0.65, moral:88, credits:60, flotte:75,
+    speciale:{ nom:"Assaut en jetpack", desc:"Les guerriers tombent du ciel au cœur des lignes ennemies.", bonus:1.38, cout:10 } },
+  { id:"hutts", nom:"Cartel des Hutts", couleur:"#2dd4bf", capitale:"Tatooine", base:"Tatooine", depart:["Tatooine","Geonosis","Corellia"], reserves:["Jakku","Takodana","Bespin","Naboo"], rival:"aube-ecarlate",
+    desc:"Le cartel de Jabba : palais, gardes gamorréens et primes. L'argent achète tout, même la victoire.",
+    unites:["barges et vaisseaux de contrebandiers","gardes gamorréens","chasseurs de primes","droïdes de sécurité des Hutts","tueurs à gages"],
+    heros:[
+      { nom:"Jabba le Hutt", titre:"Seigneur du crime de Tatooine", desc:"Il ne se bat pas : il paie, menace et fait disparaître les problèmes.", puissance:1.08, pertes:0.9, moral:6 },
+      { nom:"Bib Fortuna", titre:"Majordome de Jabba", desc:"Il connaît tous les secrets du palais et tous les prix.", puissance:1.1, pertes:0.78, moral:3 },
+      { nom:"Cad Bane", titre:"Chasseur de primes duane", desc:"Le meilleur de la galaxie : aucune prime ne lui échappe.", puissance:1.22, pertes:0.7, moral:2 },
+      { nom:"Boba Fett", titre:"Héritier du trône de Jabba", desc:"Respect par la peur : il tient Mos Espa d'une main de fer.", puissance:1.2, pertes:0.76, moral:4 }
+    ],
+    puissance:0.9, nombre:1.05, moral:65, credits:95, flotte:78,
+    speciale:{ nom:"Prime sur la tête", desc:"Une prime énorme attire chasseurs de primes et traîtres dans le camp adverse.", bonus:1.3, cout:5 } },
+  { id:"aube-ecarlate", nom:"Aube écarlate", couleur:"#c1123f", capitale:"Corellia", base:"Corellia", depart:["Corellia","Mandalore","Takodana"], reserves:["Tatooine","Bespin","Naboo","Jakku"], rival:"hutts",
+    desc:"Crimson Dawn : le syndicat fantôme de Maul, élégant en surface, impitoyable en dessous.",
+    unites:["yachts de guerre de Crimson Dawn","tueurs en armure écarlate","contrebandiers de coaxium","espions et infiltrés","gardes de Dryden Vos"],
+    heros:[
+      { nom:"Dark Maul", titre:"Chef secret de l'Aube écarlate", desc:"Derrière le syndicat, sa haine tire les ficelles.", puissance:1.26, pertes:1.08, moral:1 },
+      { nom:"Qi'ra", titre:"Lieutenante de Crimson Dawn", desc:"Élégante, froide, toujours un coup d'avance dans les négociations.", puissance:1.16, pertes:0.72, moral:4 },
+      { nom:"Dryden Vos", titre:"Visage public de Crimson Dawn", desc:"Charme de cour et cruauté de prédateur, yacht de guerre à l'appui.", puissance:1.13, pertes:0.85, moral:3 }
+    ],
+    puissance:1.0, nombre:0.9, moral:72, credits:85, flotte:80,
+    speciale:{ nom:"Ombre de l'Aube", desc:"Assassinats et trahisons préparés de longue date : l'ennemi s'effondre de l'intérieur.", bonus:1.32, cout:5 } },
+  { id:"pyke", nom:"Syndicat Pyke", couleur:"#b45309", capitale:"Bespin", base:"Bespin", depart:["Bespin","Tatooine","Corellia"], reserves:["Felucia","Takodana","Naboo","Utapau"], rival:"hutts",
+    desc:"Les maîtres de l'épice de Kessel : des routes secrètes, des convois armés et aucun scrupule.",
+    unites:["convois d'épice blindés","soldats pykes masqués","chasseurs d'escorte","mercenaires des routes","droïdes de manutention armés"],
+    heros:[
+      { nom:"Lom Pyke", titre:"Chef du Syndicat Pyke", desc:"Il contrôle l'épice, donc il contrôle les routes et les prix.", puissance:1.12, pertes:0.82, moral:5 },
+      { nom:"Marg Krim", titre:"Baron de l'épice", desc:"Négociateur impitoyable : chaque convoi arrive, quoi qu'il en coûte.", puissance:1.14, pertes:0.78, moral:3 }
+    ],
+    puissance:0.88, nombre:1.1, moral:60, credits:90, flotte:72,
+    speciale:{ nom:"Convoi d'épice armé", desc:"Les convois arrivent en force, escortés jusqu'aux dents : renforts et crédits au front.", bonus:1.26, cout:5 } },
+  { id:"soleil-noir", nom:"Soleil Noir", couleur:"#7c3aed", capitale:"Coruscant", base:"Coruscant", depart:["Coruscant","Corellia","Bespin"], reserves:["Naboo","Takodana","Tatooine","Jakku"], rival:"empire",
+    desc:"Black Sun : le syndicat le plus ancien et le plus tentaculaire, infiltré jusque dans le Sénat.",
+    unites:["vaisseaux du Soleil Noir","tueurs professionnels","gardes du Prince Xizor","réseaux d'espions","mercenaires Vigo"],
+    heros:[
+      { nom:"Prince Xizor", titre:"Chef du Soleil Noir", desc:"Presque aussi puissant que l'Empereur, et il le sait.", puissance:1.16, pertes:0.8, moral:6 },
+      { nom:"Guri", titre:"Droïde assassin humanoïde", desc:"Parfaite, froide, mortelle : la garde du corps de Xizor.", puissance:1.2, pertes:0.7, moral:2 },
+      { nom:"Ziton Moj", titre:"Vigo du Soleil Noir", desc:"Il tient les bas-fonds et fait taire les témoins.", puissance:1.12, pertes:0.8, moral:3 }
+    ],
+    puissance:0.98, nombre:0.95, moral:70, credits:88, flotte:84,
+    speciale:{ nom:"Réseau du Soleil Noir", desc:"Espions, pots-de-vin et tueurs partout : les défenses ennemies sont vendues d'avance.", bonus:1.3, cout:10 } }
+];
+
+
+// Pouvoir special de chaque heros, fidele aux films : chance de declenchement,
+// bonus de puissance, facteur de pertes et moral quand il se declenche en bataille.
+const POUVOIRS = {
+  "Obi-Wan Kenobi":{ nom:"Défense Soresu du Négociateur", desc:"Sa lame bleue pare tout, ses mots désarment avant le combat", chance:0.65, puissance:1.05, pertes:0.72, moral:3 },
+  "Anakin Skywalker":{ nom:"Pilote prodige, héros sans peur", desc:"Il fonce au cœur de la bataille et renverse les lignes", chance:0.6, puissance:1.12, pertes:1.12, moral:2 },
+  "Yoda":{ nom:"Sagesse et protection de la Force", desc:"« Fais-le, ou ne le fais pas » : les troupes tiennent bon", chance:0.65, puissance:1.06, pertes:0.78, moral:6 },
+  "Ahsoka Tano":{ nom:"Double sabre, danse de Togruta", desc:"Elle virevolte entre les tirs, insaisissable", chance:0.65, puissance:1.08, pertes:0.75, moral:2 },
+  "Mace Windu":{ nom:"Vaapad, le point de rupture", desc:"Il voit la faille de l'ennemi et frappe exactement là", chance:0.6, puissance:1.1, pertes:0.9, moral:2 },
+  "Capitaine Rex":{ nom:"Loyauté des clones", desc:"Ses frères le suivent sans hésiter, ordre après ordre", chance:0.65, puissance:1.06, pertes:0.8, moral:4 },
+  "Général Grievous":{ nom:"Quatre sabres laser", desc:"Ses bras mécaniques tournent comme des hélices de mort", chance:0.6, puissance:1.12, pertes:1.15, moral:0 },
+  "Comte Dooku":{ nom:"Éclairs et duel Makashi", desc:"Élégance mortelle : il foudroie puis transperce", chance:0.6, puissance:1.09, pertes:0.85, moral:1 },
+  "Asajj Ventress":{ nom:"Assassinat dans l'ombre", desc:"Elle surgit derrière les officiers ennemis", chance:0.65, puissance:1.08, pertes:0.7, moral:0 },
+  "Dark Maul":{ nom:"Rage Sith, double lame", desc:"Sa haine le rend presque impossible à arrêter", chance:0.6, puissance:1.13, pertes:1.1, moral:1 },
+  "Dark Sidious":{ nom:"Manipulation des deux camps", desc:"Il a prévu la bataille avant même qu'elle commence", chance:0.65, puissance:1.09, pertes:0.82, moral:3 },
+  "Nute Gunray":{ nom:"Coffres de la Fédération", desc:"Il paie des renforts de droïdes en pleine bataille", chance:0.6, puissance:1.05, pertes:0.85, moral:1 },
+  "Wat Tambor":{ nom:"Usines sans fin", desc:"Les chaînes de montage remplacent les droïdes détruits", chance:0.65, puissance:1.06, pertes:0.78, moral:0 },
+  "Dark Vador":{ nom:"Étranglement de Force", desc:"Il lève la main, les officiers ennemis s'effondrent", chance:0.65, puissance:1.12, pertes:0.88, moral:3 },
+  "Empereur Palpatine":{ nom:"Éclairs de Force", desc:"La foudre bleue ravage les rangs ennemis", chance:0.6, puissance:1.12, pertes:0.92, moral:5 },
+  "Grand Amiral Thrawn":{ nom:"Stratégie par l'art", desc:"Il a étudié l'art de l'ennemi : il sait comment il va réagir", chance:0.7, puissance:1.09, pertes:0.68, moral:2 },
+  "Grand Moff Tarkin":{ nom:"Doctrine de la peur", desc:"La terreur fait le travail avant les canons", chance:0.6, puissance:1.07, pertes:1.05, moral:4 },
+  "Général Veers":{ nom:"Assaut blindé AT-AT", desc:"Les marcheurs écrasent tout sur leur passage, comme sur Hoth", chance:0.65, puissance:1.09, pertes:0.85, moral:2 },
+  "Luke Skywalker":{ nom:"Tir impossible de la Force", desc:"Il coupe son ordinateur de visée et fait confiance à la Force", chance:0.6, puissance:1.12, pertes:0.85, moral:5 },
+  "Leia Organa":{ nom:"« Aidez-moi » : l'appel qui rallie", desc:"Son autorité tient les troupes quand tout vacille", chance:0.65, puissance:1.05, pertes:0.8, moral:7 },
+  "Han Solo":{ nom:"Il tire en premier", desc:"Jamais pris au dépourvu : le premier tir est toujours le sien", chance:0.65, puissance:1.09, pertes:0.72, moral:2 },
+  "Chewbacca":{ nom:"Force brute de Wookiee", desc:"Il arrache les bras et les portes blindées", chance:0.65, puissance:1.09, pertes:0.82, moral:3 },
+  "Amiral Ackbar":{ nom:"« C'est un piège ! »", desc:"Il repère l'embuscade ennemie avant qu'elle se referme", chance:0.7, puissance:1.06, pertes:0.68, moral:3 },
+  "Lando Calrissian":{ nom:"Bluff du joueur", desc:"L'ennemi mise tout sur le mauvais coup", chance:0.6, puissance:1.08, pertes:0.75, moral:3 },
+  "Hera Syndulla":{ nom:"Équipage du Ghost", desc:"Coordination parfaite, comme une famille au combat", chance:0.65, puissance:1.07, pertes:0.78, moral:4 },
+  "Mon Mothma":{ nom:"La République derrière elle", desc:"Son discours rallie sénateurs, crédits et volontaires", chance:0.65, puissance:1.04, pertes:0.88, moral:6 },
+  "Wedge Antilles":{ nom:"As de l'Escadron Rogue", desc:"Il survit à tout et perce les défenses orbitales", chance:0.65, puissance:1.09, pertes:0.74, moral:2 },
+  "Kylo Ren":{ nom:"Colère instable", desc:"Sa lame crépitante taille tout, alliés prudents compris", chance:0.6, puissance:1.13, pertes:1.12, moral:2 },
+  "Général Hux":{ nom:"Discours fanatique", desc:"Ses troupes avancent sans jamais reculer", chance:0.65, puissance:1.05, pertes:0.95, moral:6 },
+  "Capitaine Phasma":{ nom:"Armure chromée", desc:"Ses stormtroopers la suivent au feu sans broncher", chance:0.65, puissance:1.08, pertes:0.85, moral:3 },
+  "Snoke":{ nom:"Voix dans la tête", desc:"Il manipule les esprits faibles des deux côtés", chance:0.6, puissance:1.08, pertes:0.95, moral:3 },
+  "Rey":{ nom:"Lien de Force", desc:"« Sois avec moi » : les Jedi du passé la guident", chance:0.6, puissance:1.12, pertes:0.85, moral:5 },
+  "Poe Dameron":{ nom:"Meilleur pilote de la Résistance", desc:"Il détruit les canons un par un, en rase-mottes", chance:0.65, puissance:1.1, pertes:0.75, moral:3 },
+  "Finn":{ nom:"Connaissance de l'ennemi", desc:"Ancien stormtrooper : il connaît leurs codes et leurs failles", chance:0.65, puissance:1.07, pertes:0.78, moral:3 },
+  "Rose Tico":{ nom:"« On sauve ce qu'on aime »", desc:"Elle répare les vaisseaux et remonte les cœurs", chance:0.65, puissance:1.04, pertes:0.78, moral:5 },
+  "Bo-Katan Kryze":{ nom:"Assaut des Nite Owls", desc:"Jetpacks et beskar : les clans tombent du ciel", chance:0.65, puissance:1.1, pertes:0.85, moral:3 },
+  "Din Djarin":{ nom:"« Telle est la voie »", desc:"Calme absolu sous le casque, tirs chirurgicaux", chance:0.65, puissance:1.08, pertes:0.72, moral:2 },
+  "Boba Fett":{ nom:"Chasseur de primes légendaire", desc:"Il ne rate jamais sa cible, jamais", chance:0.65, puissance:1.1, pertes:0.78, moral:1 },
+  "Sabine Wren":{ nom:"Explosifs du clan Wren", desc:"Ses charges colorées ouvrent des brèches partout", chance:0.65, puissance:1.09, pertes:0.8, moral:3 },
+  "Jabba le Hutt":{ nom:"« Il n'y a pas de marché »", desc:"Ses gardes et ses crédits font plier les défenseurs avant l'assaut", chance:0.65, puissance:1.06, pertes:0.85, moral:4 },
+  "Qi'ra":{ nom:"Négociation mortelle", desc:"Elle retourne un officier ennemi au moment décisif", chance:0.65, puissance:1.08, pertes:0.72, moral:2 },
+  "Cad Bane":{ nom:"Prime impossible", desc:"Il capture ou abat le commandant adverse en pleine bataille", chance:0.65, puissance:1.11, pertes:0.72, moral:1 },
+  "Dryden Vos":{ nom:"Cruauté raffinée", desc:"La peur de Crimson Dawn brise le moral des défenseurs", chance:0.6, puissance:1.08, pertes:0.88, moral:3 },
+  "Bib Fortuna":{ nom:"Secrets du palais", desc:"Il sait qui a peur, qui doit de l'argent, et à qui", chance:0.65, puissance:1.06, pertes:0.8, moral:2 },
+  "Prince Xizor":{ nom:"Pouvoir dans l'ombre du trône", desc:"Ses réseaux ouvrent les portes avant l'assaut", chance:0.65, puissance:1.08, pertes:0.8, moral:4 },
+  "Guri":{ nom:"Assassin parfaite", desc:"Elle traverse les lignes et abat les officiers un par un", chance:0.65, puissance:1.11, pertes:0.72, moral:1 },
+  "Ziton Moj":{ nom:"Terreur des bas-fonds", desc:"Les défenseurs savent ce qui arrive à ceux qui résistent", chance:0.6, puissance:1.08, pertes:0.85, moral:3 },
+  "Lom Pyke":{ nom:"Routes de l'épice", desc:"Ses convois ravitaillent le front en pleine bataille", chance:0.65, puissance:1.06, pertes:0.8, moral:3 },
+  "Marg Krim":{ nom:"« L'épice doit circuler »", desc:"Aucun blocus ne tient devant ses escortes armées", chance:0.65, puissance:1.08, pertes:0.78, moral:2 },
+  "Fennec Shand":{ nom:"Tir de précision mortel", desc:"Un tir, une cible, aucun gaspillage", chance:0.7, puissance:1.07, pertes:0.68, moral:1 }
+};
+FACTIONS.forEach(f => f.heros.forEach(h => { h.pouvoir = POUVOIRS[h.nom] || null; }));
+
+// Positions = vraies coordonnees de l'onglet Carte galactique (planetes-data.js) :
+// grille A-U / 1-21, x = 6,2 + colonne x 4,38, y = 6,2 + ligne x 4,38 (en %),
+// decalages des planetes de meme case repris de la carte (Bespin, Kamino, Geonosis).
+// etiquette = decalage px (bureau) du centre de l'etiquette nom+garnison, directions
+// differentes dans les zones denses ; plafond = diametre max de la sphere (zones denses).
+const PLANETES = [
+  { nom:"Ahch-To", grille:"F-13", x:28.1, y:58.76, etiquette:[33,6], plafond:38, valeur:5, garnison:26, defense:1.1, terrain:"Îles océaniques", couleurs:["#bfe3ff","#2e7fb8","#0b2a4a"], desc:"Île du premier temple Jedi, au bout de la galaxie." },
+  { nom:"Alderaan", grille:"M-10", x:58.76, y:45.62, etiquette:[33,6], plafond:27, valeur:13, garnison:52, defense:0.95, terrain:"Plaines et montagnes", couleurs:["#d9f7c4","#4caf6d","#123d24"], desc:"Monde de paix et de culture, cœur politique." },
+  { nom:"Exegol", grille:"F-7", x:28.1, y:32.48, etiquette:[33,6], plafond:42, valeur:10, garnison:68, defense:1.2, terrain:"Monde sombre des Sith", couleurs:["#8a7f9e","#3b3350","#070510"], desc:"Monde caché des Sith, dans les Régions Inconnues." },
+  { nom:"Jakku", grille:"I-13", x:41.24, y:58.76, etiquette:[33,6], plafond:34, valeur:6, garnison:30, defense:0.9, terrain:"Désert d'épaves", couleurs:["#fff3cf","#d9b878","#6e5226"], desc:"Cimetière de vaisseaux dans le désert." },
+  { nom:"Mandalore", grille:"O-7", x:67.52, y:32.48, etiquette:[-36,-12], plafond:40, valeur:12, garnison:64, defense:1.15, terrain:"Dômes et déserts de verre", couleurs:["#e8eef4","#8fa3b8","#2c3a48"], desc:"Monde des guerriers au beskar." },
+  { nom:"Coruscant", grille:"L-9", x:54.38, y:41.24, etiquette:[-33,6], plafond:27, valeur:18, garnison:88, defense:1.1, terrain:"Ville-planète", couleurs:["#ffe9b8","#c98f3d","#4a2c10"], desc:"Capitale galactique, ville-planète." },
+  { nom:"Corellia", grille:"M-11", x:58.76, y:50.0, etiquette:[0,34], plafond:27, valeur:14, garnison:55, defense:1.0, terrain:"Chantiers navals", couleurs:["#cfe8ff","#5b8fc9","#1c3550"], desc:"Chantiers navals légendaires, patrie des contrebandiers." },
+  { nom:"Felucia", grille:"R-6", x:80.66, y:28.1, etiquette:[33,6], plafond:38, valeur:8, garnison:44, defense:1.15, terrain:"Jungle fongique", couleurs:["#ffd7f2","#7c4dbd","#241040"], desc:"Jungle fongique où les armées se perdent." },
+  { nom:"Takodana", grille:"J-16", x:45.62, y:71.9, etiquette:[33,6], plafond:29, valeur:8, garnison:40, defense:1.05, terrain:"Forêts et lac de Maz Kanata", couleurs:["#e4ffd2","#5da85c","#173d1c"], desc:"Château de Maz Kanata, carrefour de contrebandiers et de voyageurs." },
+  { nom:"Bespin", grille:"K-18", x:52.4, y:78.46, etiquette:[6,33], plafond:24, valeur:12, garnison:46, defense:0.95, terrain:"Cité des nuages", couleurs:["#ffe3c2","#e08a4c","#5c2f12"], desc:"Cité des nuages et gaz tibanna." },
+  { nom:"Endor", grille:"H-16", x:36.86, y:71.9, etiquette:[-33,6], plafond:34, valeur:7, garnison:36, defense:1.1, terrain:"Forêt géante", couleurs:["#d8ffc8","#3f9e4d","#0f3318"], desc:"Lune forestière des Ewoks." },
+  { nom:"Kamino", grille:"S-15", x:88.04, y:70.12, etiquette:[33,6], plafond:22, valeur:13, garnison:58, defense:1.0, terrain:"Océan et tempêtes", couleurs:["#c9f2ff","#2f7fd0","#0a2c52"], desc:"Usines de clones sur l'océan." },
+  { nom:"Kashyyyk", grille:"P-9", x:71.9, y:41.24, etiquette:[33,6], plafond:36, valeur:11, garnison:54, defense:1.12, terrain:"Forêts d'arbres géants", couleurs:["#e6ffd0","#57a639","#173d0e"], desc:"Forêts géantes des Wookiees." },
+  { nom:"Scarif", grille:"S-15", x:85.04, y:67.52, etiquette:[0,-34], plafond:22, valeur:11, garnison:50, defense:1.05, terrain:"Archipel tropical fortifié", couleurs:["#d2fff4","#2bb3a3","#0b3d3a"], desc:"Archives impériales sur un monde tropical fortifié." },
+  { nom:"Utapau", grille:"N-19", x:63.14, y:85.04, etiquette:[13,48], plafond:29, valeur:9, garnison:47, defense:1.08, terrain:"Gouffres-cités", couleurs:["#ffe8c9","#c98a52","#4d2c12"], desc:"Cités creusées dans des gouffres géants." },
+  { nom:"Geonosis", grille:"R-16", x:83.46, y:69.9, etiquette:[-29,17], plafond:22, valeur:12, garnison:60, defense:1.05, terrain:"Désert rocheux et catacombes", couleurs:["#ffd9b0","#c96a35","#4a1e08"], desc:"Usines de droïdes dans les catacombes." },
+  { nom:"Naboo", grille:"O-17", x:67.52, y:76.28, etiquette:[-6,-33], plafond:32, valeur:10, garnison:44, defense:0.95, terrain:"Lacs et prairies", couleurs:["#d6ffe0","#43b581","#0e3d2c"], desc:"Monde verdoyant des Gungans et de Theed." },
+  { nom:"Hoth", grille:"K-18", x:50.0, y:80.66, etiquette:[-57,10], plafond:24, valeur:6, garnison:38, defense:1.18, terrain:"Glace et blizzards", couleurs:["#ffffff","#bcd9ea","#5b7d94"], desc:"Monde de glace, base cachée parfaite." },
+  { nom:"Tatooine", grille:"R-16", x:80.66, y:71.9, etiquette:[11,65], plafond:25, valeur:7, garnison:34, defense:0.9, terrain:"Désert aux deux soleils", couleurs:["#ffedb8","#e0aa54","#6b4214"], desc:"Désert de la Bordure Extérieure, repère de contrebandiers." },
+  { nom:"Mustafar", grille:"L-19", x:54.38, y:85.04, etiquette:[-13,48], plafond:29, valeur:9, garnison:49, defense:1.12, terrain:"Lave et cendres", couleurs:["#ffd2a1","#d63c14","#2b0500"], desc:"Planète de lave, forteresse sombre." },
+  { nom:"Dagobah", grille:"M-19", x:58.76, y:85.04, etiquette:[41,-11], plafond:29, valeur:5, garnison:27, defense:1.15, terrain:"Marais brumeux", couleurs:["#e2f7c8","#6d9e4f","#1e3312"], desc:"Marais brumeux, fort dans la Force." }
+];
+const OBJECTIF_PLANETES = 16;
+
+const TACTIQUES = [
+  { id:"frontal", nom:"Assaut frontal", desc:"Toute la puissance, face à face. Efficace, coûteux en vies.", mult:1.15, pertes:1.3 },
+  { id:"embuscade", nom:"Embuscade", desc:"On frappe par surprise : moins de pertes, effet de choc.", mult:1.05, pertes:0.6 },
+  { id:"blocus", nom:"Blocus orbital", desc:"On étrangle la planète depuis l'espace, lentement mais sûrement.", mult:0.95, pertes:0.4 },
+  { id:"infiltration", nom:"Infiltration", desc:"Commandos dans l'ombre : risqué, mais peut tout renverser.", mult:1.02, pertes:0.5 }
+];
+const DEPLOIEMENTS = [
+  { id:"petite", nom:"Petite flotte", force:30, cout:10 },
+  { id:"moyenne", nom:"Flotte moyenne", force:50, cout:20 },
+  { id:"grande", nom:"Grande armada", force:78, cout:35 }
+];
+const DIFFICULTES = [
+  { id:"facile", nom:"Facile", desc:"Pour découvrir la campagne et apprendre les règles.", multEnnemi:0.85, multIA:0.75, agressivite:0.6 },
+  { id:"normal", nom:"Normal", desc:"Une vraie guerre équilibrée : chaque choix compte.", multEnnemi:1.15, multIA:0.95, agressivite:0.8 },
+  { id:"difficile", nom:"Difficile", desc:"Ennemi agressif, garnisons dures, héros bien employés.", multEnnemi:1.45, multIA:1.2, agressivite:0.95 }
+];
+const EVENEMENTS = [
+  { texte:"Des renforts arrivent d'un monde allié : +20 de flotte.", effet:e=>{e.flotte+=20;} },
+  { texte:"Un convoi de ravitaillement est intercepté : -15 credits.", effet:e=>{e.credits=Math.max(0,e.credits-15);} },
+  { texte:"Tempête ionique : les communications sont coupées, le moral baisse.", effet:e=>{e.moral=Math.max(0,e.moral-8);} },
+  { texte:"Un discours galvanise les troupes : le moral remonte.", effet:e=>{e.moral=Math.min(100,e.moral+10);} },
+  { texte:"Des marchands vendent du matériel au front : +20 credits.", effet:e=>{e.credits+=20;} },
+  { texte:"Un espion ennemi est démasqué dans l'état-major : les plans sont changés en urgence.", effet:e=>{e.moral=Math.max(0,e.moral-5);} },
+  { texte:"Des volontaires affluent aux centres de recrutement : +12 de flotte, moral en hausse.", effet:e=>{e.flotte+=12; e.moral=Math.min(100,e.moral+5);} }
+];
+
+
+const BRIEFINGS = {
+  "republique":"La République vacille sous les assauts séparatistes. Les clones tiennent les mondes du Noyau, les Jedi mènent les armées, mais chaque planète perdue rapproche la chute de Coruscant.",
+  "separatistes":"Les usines de Geonosis produisent sans relâche. La Confédération doit noyer la République sous les droïdes avant que les Jedi ne reprennent l'initiative.",
+  "empire":"L'Empire règne par la peur, mais la Rébellion frappe depuis l'ombre. Écrase ses bases cachées et montre à la galaxie qu'aucun monde n'échappe à l'ordre impérial.",
+  "rebelles":"La Rébellion n'a ni la flotte ni les crédits de l'Empire. Elle a des héros, des bases secrètes et une chance : frapper juste, conquérir des mondes riches et survivre aux contre-offensives.",
+  "nouvelle-republique":"La Nouvelle République doit prouver qu'elle peut protéger la galaxie. Le Premier Ordre grandit dans les Régions Inconnues : il faut le contenir avant qu'Exegol ne devienne le centre d'un nouvel empire.",
+  "premier-ordre":"Le Premier Ordre veut terminer l'œuvre de l'Empire. La Résistance tient encore quelques mondes et des héros dangereux : brise-la avant que l'espoir ne rallie la galaxie.",
+  "resistance":"La Résistance est minuscule face au Premier Ordre. Chaque crédit, chaque pilote et chaque planète riche comptent. Tiens Ahch-To, rallie des mondes et frappe là où l'ennemi ne t'attend pas.",
+  "mandaloriens":"Les clans se rassemblent sous la bannière de Mandalore. Peu nombreux mais redoutables, les guerriers au beskar doivent prendre des mondes riches sans disperser leurs forces.",
+  "hutts":"Le Cartel des Hutts ne veut pas gouverner la galaxie : il veut la posséder par l'argent. Le plus riche des camps, mais ses gardes et chasseurs de primes doivent acheter, corrompre et frapper vite avant qu'une vraie armée ne les écrase.",
+  "aube-ecarlate":"L'Aube écarlate avance masquée : Maul tire les ficelles, Qi'ra négocie, Dryden Vos sourit. Peu de héros, mais chacun vaut une armée d'ombres : frappe les routes et les capitales avant qu'on comprenne qui t'a trahi.",
+  "pyke":"Le Syndicat Pyke vit de l'épice et des routes secrètes. Riche et nombreux, ses convois armés doivent prendre des mondes de passage et tenir les carrefours, car sans routes, pas d'épice, et sans épice, pas de syndicat.",
+  "soleil-noir":"Le Soleil Noir est partout : Sénat, bas-fonds, cours des Hutts. Le Prince Xizor veut prouver qu'il vaut l'Empereur. Espions et tueurs d'abord, armées ensuite : corromps les défenses, puis prends les mondes riches."
+};
+const CLE_SAUVEGARDE = "archives-force-guerre-v4"; // cle conservee : anciennes sauvegardes solo relues
+let reglesDepuisGuerre = false;
+
+// ---- Formules pures (simulables en Node) ----
+function facteurMoral(moral) { return 0.78 + moral / 250; } // 50 -> 0.98, 75 -> 1.08, 95 -> 1.16
+function forceAttaque(opts) {
+  const heros = opts.heros || { puissance:1 };
+  return opts.deploiement * opts.faction.puissance * opts.faction.nombre *
+    opts.tactiqueMult * heros.puissance * facteurMoral(opts.moral);
+}
+function forceDefense(opts) {
+  const heros = opts.herosDefenseur || { puissance:1 };
+  // Le heros defenseur ne compte qu'a moitie : il defend, il ne mene pas la charge.
+  const bonusHeros = 1 + (heros.puissance - 1) * 0.55;
+  return opts.garnison * (opts.defensePlanete || 1) * opts.multCamp * bonusHeros;
+}
+function probabiliteVictoire(forceAtt, forceDef) {
+  const ratio = Math.max(0.05, forceAtt / Math.max(1, forceDef));
+  const p = 1 / (1 + Math.exp(-4.0 * Math.log(ratio)));
+  return Math.min(0.96, Math.max(0.04, p));
+}
+function resoudreBataille(opts, rng) {
+  const alea = rng || Math.random;
+  const fAtt = forceAttaque(opts) * (0.68 + alea() * 0.64);
+  const fDef = forceDefense(opts) * (0.72 + alea() * 0.56);
+  const victoire = fAtt > fDef;
+  const marge = fAtt / Math.max(1, fDef);
+  const pertesMult = (opts.tactiquePertes || 1) * ((opts.heros && opts.heros.pertes) || 1);
+  const pertesAtt = Math.max(3, fDef * 0.5 * pertesMult * (0.8 + alea() * 0.4) * (victoire ? 1 : 1.25));
+  const pertesDef = Math.max(3, fAtt * 0.55 * (0.8 + alea() * 0.4) * (victoire ? 1.15 : 0.85));
+  let issue;
+  if (victoire && marge > 1.7) issue = "victoire-ecrasante";
+  else if (victoire && marge > 1.15) issue = "victoire";
+  else if (victoire) issue = "victoire-couteuse";
+  else if (marge > 0.82) issue = "defaite-serree";
+  else if (marge > 0.55) issue = "defaite";
+  else issue = "deroute";
+  return { victoire, marge, issue, forceAtt:fAtt, forceDef:fDef, pertesAtt, pertesDef };
+}
+function distancePlanetes(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+function dureeTrajetMs(a, b) {
+  // Animation seulement : distance courte ~1,6 s, traversee ~5 s.
+  return Math.round(Math.min(5200, 1200 + distancePlanetes(a, b) * 62));
+}
+// Temps d'attente REEL en tours, selon la distance sur la grille galactique
+// (1 case = 4,38 % de carte). Echelle : <= 3 cases = 1 tour (voisines du Noyau),
+// <= 5,5 cases = 2 tours, au-dela = 3 tours (traversee de la galaxie).
+// Exemples : Coruscant->Alderaan 1,4 case = 1 tour ; Coruscant->Exegol
+// 6,3 cases = 3 tours ; Coruscant->Tatooine 9,2 cases = 3 tours.
+const MAX_FLOTTES_TRANSIT = 3;
+function distanceCases(a, b) { return distancePlanetes(a, b) / 4.38; }
+function toursTrajet(a, b) {
+  const d = distanceCases(a, b);
+  if (d <= 3) return 1;
+  if (d <= 5.5) return 2;
+  return 3;
+}
+function positionTransit(flotte, planetes) {
+  const de = planetes.find(p => p.nom === flotte.departNom);
+  const vers = planetes.find(p => p.nom === flotte.cibleNom);
+  if (!de || !vers) return null;
+  const restantes = Math.max(0, flotte.tourArrivee - (typeof etat !== "undefined" && etat ? etat.tour : flotte.tourDepart));
+  const avance = Math.min(0.92, Math.max(0.08, 1 - restantes / flotte.dureeTours));
+  return { x:de.x + (vers.x - de.x) * avance, y:de.y + (vers.y - de.y) * avance, avance, de, vers };
+}
+
+// ---- Etat de la partie ----
+let etat = null;
+let factionChoisie = null;
+let factionEnnemieChoisie = null;
+let modeChoisi = "solo";
+let etapeChoix = "modes";
+let difficulteChoisie = DIFFICULTES[1];
+let cible = null, tactiqueChoisie = TACTIQUES[0], deploiementChoisi = DEPLOIEMENTS[1];
+let herosChoisi = null;
+let enBataille = false;
+let phaseBataille = null; // "arrivees" (debut de tour) ou "tour" (attaque / fin de tour deja lancee)
+let finTourEnFile = false; // clic Fin du tour pendant une bataille d'arrivees : execute juste apres
+let messageFinTourAffiche = false;
+let renfortFaitCeTour = false; // un renforcement par tour, puis Fin du tour pour valider
+let retraiteDemandee = false;
+
+const $ = id => document.getElementById(id);
+
+// Bouton Fin du tour : disponible TOUT LE TEMPS pendant le tour du joueur.
+// Jamais desactive, sauf partie terminee. Pendant une bataille deja lancee,
+// il reste cliquable : libelle explicite, clic mis en file (arrivees de debut
+// de tour) ou explique proprement (tour deja en train de se terminer).
+function majBoutonsFinTour() {
+  const fini = !!(etat && etat.fini);
+  const libelle = fini ? "Partie terminée"
+    : enBataille ? (finTourEnFile ? "Bataille en cours… ⏭ Fin du tour en file ✓" : "Bataille en cours… ⏭ Fin du tour après")
+    : "⏭ Fin du tour";
+  ["bouton-passer", "bouton-fin-tour-haut"].forEach(id => {
+    const b = $(id);
+    if (!b) return;
+    b.disabled = fini;
+    b.textContent = libelle;
+    b.title = fini ? "La partie est terminée."
+      : enBataille ? "Bataille en cours : clique pour mettre la fin du tour en file, elle partira dès la bataille terminée."
+      : "Termine ton tour sans attaquer : revenu encaissé, flottes en transit avancées.";
+  });
+}
+function debutBataille(phase) {
+  enBataille = true;
+  phaseBataille = phase;
+  messageFinTourAffiche = false;
+}
+// Reactivation garantie apres toute sequence, puis execution d'une fin de
+// tour mise en file pendant les arrivees de debut de tour.
+async function terminerSequenceBataille() {
+  enBataille = false;
+  phaseBataille = null;
+  const enFile = finTourEnFile;
+  finTourEnFile = false;
+  afficherTout();
+  if (enFile && etat && !etat.fini) await terminerTourSansAttaquer();
+}
+async function terminerTourSansAttaquer() {
+  if (!etat || enBataille || etat.fini) return;
+  journal(`⏭ Fin du tour ${etat.tour} pour ${etiquetteCamp(indexActif())} : les positions sont tenues, les vaisseaux réparés, le revenu des planètes encaissé et les flottes en transit avancent.`, "journal-evenement");
+  noterHistorique(`⏭ ${etiquetteCamp(indexActif())} termine le tour ${etat.tour} sans attaquer.`, "journal-evenement");
+  debutBataille("tour"); afficherTout(); descendreAuRapport();
+  try { await finDeTour(); }
+  catch (e) { journal("⚠ Interruption en fin de tour, le front est stabilisé : à toi de jouer.", "journal-evenement"); }
+  finally { await terminerSequenceBataille(); }
+}
+function demanderFinDuTour() {
+  if (!etat || etat.fini) return;
+  if (!enBataille) { terminerTourSansAttaquer(); return; }
+  if (phaseBataille === "arrivees") {
+    if (!finTourEnFile) {
+      finTourEnFile = true;
+      journal("⏭ Fin du tour mise en file : elle partira automatiquement dès la bataille en cours terminée.", "journal-evenement");
+    }
+    majBoutonsFinTour();
+    return;
+  }
+  // Attaque ou fin de tour deja lancee (contre-offensive IA comprise) :
+  // le tour se termine deja, on explique au lieu de bloquer ou de doubler.
+  if (!messageFinTourAffiche) {
+    messageFinTourAffiche = true;
+    journal("⏭ Ton tour est déjà en train de se terminer (bataille / contre-offensive en cours) : le bouton Fin du tour redevient actif dès ton prochain tour, rien n'est bloqué.", "journal-evenement");
+  }
+  majBoutonsFinTour();
+}
+const hasard = (min, max) => min + Math.random() * (max - min);
+const entier = n => Math.round(n).toLocaleString("fr-FR");
+const choixHasard = arr => arr[Math.floor(Math.random() * arr.length)];
+
+function journal(texte, classe) {
+  const p = document.createElement("p");
+  if (classe) p.className = classe;
+  p.textContent = texte;
+  $("journal").appendChild(p);
+  $("journal").scrollTop = $("journal").scrollHeight;
+}
+function attendre(ms) { return new Promise(r => setTimeout(r, ms)); }
+function descendreAuRapport() {
+  const rapport = $("rapport-guerre");
+  if (rapport) rapport.scrollIntoView({ behavior:"smooth", block:"start" });
+}
+function remonterALaCarte() {
+  const carte = $("carte-guerre");
+  if (carte) carte.scrollIntoView({ behavior:"smooth", block:"start" });
+}
+const mouvementReduit = () =>
+  window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let minuteurHaloEtape = null;
+function defilerVersEtape(id) {
+  const section = $(id);
+  if (!section) return;
+  // Apres le re-rendu des grilles : la section existe dans sa forme finale.
+  requestAnimationFrame(() => {
+    section.scrollIntoView({ behavior: mouvementReduit() ? "auto" : "smooth", block:"start" });
+    section.classList.remove("etape-surlignee");
+    void section.offsetWidth; // relance l'animation du halo
+    section.classList.add("etape-surlignee");
+    clearTimeout(minuteurHaloEtape);
+    minuteurHaloEtape = setTimeout(() => section.classList.remove("etape-surlignee"), 2000);
+  });
+}
+
+function couleurVariante(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const melange = c => Math.round(c + (255 - c) * 0.45);
+  const r = melange((n >> 16) & 255), g = melange((n >> 8) & 255), b = melange(n & 255);
+  return "#" + [r,g,b].map(c => c.toString(16).padStart(2,"0")).join("");
+}
+function factionEffective(faction, index, miroir) {
+  return miroir && index === 1 ? { ...faction, couleur:couleurVariante(faction.couleur) } : faction;
+}
+function indexActif() { return etat && etat.mode === "duo" ? etat.joueurActif - 1 : 0; }
+function campActif() { return etat.camps[indexActif()]; }
+function campAutre() { return etat.camps[1 - indexActif()]; }
+function propCamp(index) { return index === 0 ? "joueur" : "ennemi"; }
+function etiquetteCamp(index) {
+  const camp = etat.camps[index];
+  return etat.mode === "duo" ? `Joueur ${index + 1} (${camp.faction.nom})` : camp.faction.nom;
+}
+function territoiresCamp(index) { return etat.planetes.filter(p => p.proprietaire === propCamp(index)).length; }
+function revenuCamp(index) { return etat.planetes.filter(p => p.proprietaire === propCamp(index)).reduce((s,p) => s + p.valeur, 0); }
+
+function carteFactionHTML(f) {
+  return `<strong><span class="pastille-camp" style="background:${f.couleur}"></span>${f.nom}</strong>
+      <span>Départ lore : ${f.depart.join(", ")} (★ ${f.capitale}) · réserves : ${f.reserves.join(", ")}</span>
+      <span>${f.desc}</span>
+      <span class="forces">Forces : ${f.unites.join(", ")}.</span>
+      <span class="forces">Héros : ${f.heros.map(h => h.nom).join(" · ")}</span>
+      <span class="forces">Tactique spéciale : ${f.speciale.nom} — ${f.speciale.desc} (${f.speciale.cout} crédits)</span>
+      <span class="stats-faction"><span>◈ ${f.credits} crédits</span><span>Flotte ${f.flotte}</span><span>Moral ${f.moral}%</span></span>`;
+}
+function afficherMenuModes(defiler) {
+  etapeChoix = "modes";
+  const menu = $("menu-modes"), etape = $("etape-factions");
+  if (menu) menu.hidden = false;
+  if (etape) etape.hidden = true;
+  afficherFactions();
+  afficherReprise();
+  if (defiler && menu) menu.scrollIntoView({ behavior:"smooth", block:"start" });
+}
+function afficherChoixFactions(defiler) {
+  etapeChoix = "factions";
+  const menu = $("menu-modes"), etape = $("etape-factions");
+  if (menu) menu.hidden = true;
+  if (etape) etape.hidden = false;
+  afficherFactions();
+  if (defiler && etape) etape.scrollIntoView({ behavior:"smooth", block:"start" });
+}
+function afficherFactions() {
+  const modeZone = $("choix-mode");
+  if (modeZone) {
+    modeZone.innerHTML = "";
+    [["solo","👤","Solo — contre l'IA","Tu commandes ton camp, l'ordinateur commande l'autre.",
+      "Choisis ta faction, celle d'en face et la difficulté (Facile, Normal ou Difficile). L'IA contre-attaque entre tes tours et lance ses flottes, qui mettent elles aussi 1 à 3 tours à arriver.",
+      "Jouer en solo →"],
+     ["duo","👥","À deux joueurs — même écran","Deux commandants, un seul écran, chacun son tour.",
+      "Le Joueur 1 et le Joueur 2 choisissent chacun leur faction, avec leurs propres crédits, flotte, moral et héros. Aucune IA, aucune difficulté : un écran de passage cache la carte entre vos tours.",
+      "Jouer à deux →"]].forEach(([id,icone,nom,accroche,desc,action]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "carte-mode-guerre carte-mode-" + id + (modeChoisi === id ? " choisi" : "");
+      b.setAttribute("aria-pressed", modeChoisi === id ? "true" : "false");
+      b.innerHTML = `<span class="icone-mode-guerre" aria-hidden="true">${icone}</span><strong>${nom}</strong><span class="accroche-mode-guerre">${accroche}</span><span>${desc}</span><span class="action-mode-guerre">${action}</span>`;
+      b.addEventListener("click", () => { modeChoisi = id; afficherChoixFactions(true); });
+      modeZone.appendChild(b);
+    });
+  }
+  const titreEnnemi = $("titre-faction-ennemie");
+  if (titreEnnemi) titreEnnemi.textContent = modeChoisi === "duo"
+    ? "2. Faction du Joueur 2" : "2. Choisis la faction ennemie (aucun duel imposé)";
+  const resume = $("resume-mode");
+  if (resume) resume.innerHTML = modeChoisi === "duo"
+    ? "<strong>Mode choisi : À deux joueurs</strong> — même écran, chacun son tour, sans IA."
+    : "<strong>Mode choisi : Solo</strong> — contre l'IA, avec choix de la difficulté.";
+  const etapeDiff = $("etape-difficulte");
+  if (etapeDiff) etapeDiff.hidden = modeChoisi === "duo";
+  const remplir = (idGrille, choisie, choisir, options) => {
+    const grille = $(idGrille);
+    if (!grille) return;
+    grille.innerHTML = "";
+    const opts = options || {};
+    (opts.liste || FACTIONS).forEach(f => {
+      const b = document.createElement("button");
+      b.type = "button";
+      const miroir = opts.miroirDe && f === opts.miroirDe;
+      b.className = "carte-faction-guerre" + (choisie === f ? " choisie" : "") + (miroir ? " carte-miroir" : "");
+      b.style.setProperty("--couleur-faction", f.couleur);
+      b.innerHTML = carteFactionHTML(f) + (miroir
+        ? `<span class="mention-guerre-civile">⚔ Même faction que le Joueur 1 — guerre civile (duel miroir)</span>` : "");
+      b.addEventListener("click", () => {
+        choisir(f);
+        afficherFactions();
+        if (opts.defilerVers) defilerVersEtape(opts.defilerVers);
+      });
+      grille.appendChild(b);
+    });
+  };
+  remplir("grille-factions", factionChoisie, f => { factionChoisie = f; },
+    { defilerVers:"section-faction-ennemie" });
+  // Ennemis : toutes les autres factions d'abord, la meme que le Joueur 1 en
+  // dernier (duel miroir / guerre civile toujours possible).
+  const ennemiesTriees = factionChoisie
+    ? [...FACTIONS.filter(f => f !== factionChoisie), factionChoisie]
+    : FACTIONS;
+  remplir("grille-factions-ennemie", factionEnnemieChoisie, f => { factionEnnemieChoisie = f; },
+    { liste:ennemiesTriees, miroirDe:factionChoisie, defilerVers:"section-etape-finale" });
+  const miroir = $("note-miroir");
+  if (miroir) miroir.textContent = factionChoisie && factionChoisie === factionEnnemieChoisie
+    ? "Duel miroir autorisé : le second camp aura une teinte plus claire de la même couleur et prendra ses planètes de réserve lore."
+    : "Tous les duels sont possibles : Empire contre République, Empire contre Séparatistes, Cartel des Hutts contre Aube écarlate, Pyke contre Soleil Noir, qui tu veux…";
+  const diff = $("choix-difficulte");
+  diff.innerHTML = "";
+  DIFFICULTES.forEach(d => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "bouton-choix bouton-difficulte" + (difficulteChoisie === d ? " choisi" : "");
+    b.disabled = modeChoisi === "duo";
+    b.innerHTML = `<strong>${d.nom}</strong><span>${modeChoisi === "duo" ? "Sans IA : la difficulté ne s'applique pas." : d.desc}</span>`;
+    b.addEventListener("click", () => {
+      difficulteChoisie = d;
+      afficherFactions();
+      defilerVersEtape("section-etape-finale");
+    });
+    diff.appendChild(b);
+  });
+  const bouton = $("bouton-commencer");
+  bouton.disabled = !(factionChoisie && factionEnnemieChoisie);
+  if (factionChoisie) {
+    document.documentElement.style.setProperty("--couleur-joueur", factionChoisie.couleur);
+    bouton.style.background = factionChoisie.couleur;
+    bouton.style.borderColor = factionChoisie.couleur;
+    bouton.style.color = "#050505";
+  }
+  if (factionEnnemieChoisie)
+    document.documentElement.style.setProperty("--couleur-ennemi",
+      factionChoisie === factionEnnemieChoisie ? couleurVariante(factionEnnemieChoisie.couleur) : factionEnnemieChoisie.couleur);
+}
+
+function preparerHeros(faction) {
+  return faction.heros.map(h => ({ ...h, indisponible:0, mort:false, blessureTour:null, enTransit:false }));
+}
+function herosDisponibles(liste) { return liste.filter(h => !h.mort && h.indisponible <= 0 && !h.enTransit); }
+
+function nouvelleCampagne(options) {
+  const opts = options || {};
+  const base1 = factionChoisie;
+  const base2 = factionEnnemieChoisie || FACTIONS.find(x => x.id === base1.rival);
+  const miroir = base1 === base2;
+  const f = factionEffective(base1, 0, miroir);
+  const rival = factionEffective(base2, 1, miroir);
+  const planetes = PLANETES.map(p => ({ ...p, proprietaire:"neutre", garnisonActuelle:p.garnison }));
+  // Departs lore des deux camps choisis, sans chevauchement : en cas de conflit
+  // (meme capitale/planete ou duel miroir), le second camp prend ses reserves lore.
+  const parNom = nom => planetes.find(p => p.nom === nom);
+  const installerDepart = (faction, prop, garnisonCapitale, garnisons) => {
+    const choisies = [];
+    [...faction.depart, ...faction.reserves].forEach(nom => {
+      if (choisies.length >= 3) return;
+      const p = parNom(nom);
+      if (p && p.proprietaire === "neutre") choisies.push(p);
+    });
+    choisies.forEach((p, i) => {
+      p.proprietaire = prop;
+      p.garnisonActuelle = i === 0 ? garnisonCapitale : garnisons[i - 1];
+    });
+    return choisies[0];
+  };
+  const capJoueur = installerDepart(f, "joueur", 85, [52, 46]);
+  const capEnnemi = installerDepart(rival, "ennemi", 90, [58, 52]);
+  capJoueur.capitaleJoueur = true;
+  capEnnemi.capitaleEnnemi = true;
+  const creerCamp = (faction, capitale) => ({ faction, capitale,
+    heros:preparerHeros(faction), flotte:faction.flotte, moral:faction.moral,
+    credits:faction.credits, victoires:0, victoiresSuite:0 });
+  etat = { mode:modeChoisi, joueurActif:1, miroir,
+    camps:[creerCamp(f, capJoueur), creerCamp(rival, capEnnemi)],
+    faction:f, rival, planetes, capJoueur, capEnnemi, tour:1, fini:false,
+    batailles:0, historique:[], flottesTransit:[], prochainIdFlotte:1 };
+  etat.herosJoueur = etat.camps[0].heros;
+  etat.herosEnnemi = etat.camps[1].heros;
+  cible = null; enBataille = false; phaseBataille = null; finTourEnFile = false; retraiteDemandee = false; renfortFaitCeTour = false;
+  herosChoisi = etat.camps[0].heros[0];
+  tactiqueChoisie = TACTIQUES[0]; deploiementChoisi = DEPLOIEMENTS[1];
+  document.documentElement.style.setProperty("--couleur-joueur", f.couleur);
+  document.documentElement.style.setProperty("--couleur-ennemi", rival.couleur);
+  $("ecran-choix").hidden = true;
+  $("ecran-fin").hidden = true;
+  $("ecran-guerre").hidden = true;
+  $("ecran-regles").hidden = true;
+  const passage = $("ecran-passage"); if (passage) passage.hidden = true;
+  $("journal").innerHTML = "";
+  const depart1 = planetes.filter(p => p.proprietaire === "joueur").map(p => p.nom).join(", ");
+  const depart2 = planetes.filter(p => p.proprietaire === "ennemi").map(p => p.nom).join(", ");
+  journal(`— ${etat.mode === "duo" ? "Duel à deux joueurs" : "Campagne solo"} : ${etiquetteCamp(0)} contre ${etiquetteCamp(1)} —`, "journal-titre");
+  journal(`La guerre éclate. ${etiquetteCamp(0)} tient ${depart1} (capitale ★ ${capJoueur.nom}) ; ${etiquetteCamp(1)} tient ${depart2} (capitale ★ ${capEnnemi.nom}). Objectif : ${OBJECTIF_PLANETES} planètes sur ${planetes.length}, dont la capitale adverse.`);
+  journal(etat.mode === "duo"
+    ? "Joueur 1 commence. À la fin de chaque tour, un écran de passage cachera la carte avant de donner la main à l'autre joueur."
+    : "Choisis une planète, un héros, une tactique : ta flotte mettra 1, 2 ou 3 tours à arriver selon la distance, puis l'IA jouera pendant le trajet.");
+  afficherTout();
+  if (opts.sansRegles) $("ecran-guerre").hidden = false;
+  else afficherRegles(false);
+  sauvegarderPartie();
+}
+
+// ---- Histoire alternative : justification de CHAQUE duel possible ----
+const BORDS = { "republique":"lumiere", "rebelles":"lumiere", "nouvelle-republique":"lumiere", "resistance":"lumiere",
+  "separatistes":"obscur", "empire":"obscur", "premier-ordre":"obscur",
+  "mandaloriens":"independant", "hutts":"crime", "aube-ecarlate":"crime", "pyke":"crime", "soleil-noir":"crime" };
+const DUELS_CANON = {
+  "republique|separatistes":"C'est la Guerre des Clones des films : la République et ses Jedi contre la Confédération et ses droïdes, pendant que Sidious manipule les deux camps.",
+  "separatistes|republique":"C'est la Guerre des Clones des films : la Confédération refuse la tutelle de Coruscant et lance ses armées de droïdes contre les clones et les Jedi.",
+  "empire|rebelles":"C'est la guerre civile galactique des films : l'Empire traque l'Alliance rebelle de base cachée en base cachée.",
+  "rebelles|empire":"C'est la guerre civile galactique des films : une poignée de rebelles ose défier les destroyers de l'Empire.",
+  "premier-ordre|resistance":"C'est le duel de la postlogie : le Premier Ordre veut éteindre la Résistance de Leia avant que l'espoir ne rallie la galaxie.",
+  "resistance|premier-ordre":"C'est le duel de la postlogie : la Résistance, minuscule, tient tête aux légions du Premier Ordre et au fantôme de Palpatine.",
+  "nouvelle-republique|premier-ordre":"Après Endor, la Nouvelle République découvre trop tard la menace du Premier Ordre dans les Régions Inconnues : cette fois, elle déclare la guerre la première.",
+  "premier-ordre|nouvelle-republique":"Le Premier Ordre frappe la Nouvelle République avant Hosnian Prime : la guerre que les films n'ont montrée qu'en ruines commence ici pour de vrai.",
+  "mandaloriens|empire":"L'Empire a purgé Mandalore : les clans survivants reprennent les armes pour venger la Nuit des Mille Larmes.",
+  "empire|mandaloriens":"L'Empire veut le beskar et des guerriers dociles : il vient terminer la purge de Mandalore.",
+  "republique|empire":"Et si l'Empire était né trop tôt ? Palpatine proclame l'Empire alors que la République et ses Jedi tiennent encore Coruscant : la République contre son propre avenir.",
+  "empire|republique":"Et si l'Empire était né trop tôt ? Les légions impériales affrontent la République et l'Ordre Jedi qu'elles étaient censées remplacer.",
+  "separatistes|empire":"Et si les Séparatistes avaient refusé de s'éteindre ? L'ordre de désactivation des droïdes n'arrive jamais : Grievous, Dooku et Sidious lancent la Confédération contre l'Empire naissant, pendant que Palpatine manipule les deux camps.",
+  "empire|separatistes":"Et si les Séparatistes avaient refusé de s'éteindre ? L'Empire doit conquérir par les armes une Confédération qui n'a jamais déposé les siennes, et Sidious joue les deux tableaux.",
+  "rebelles|resistance":"Et si les héros d'hier rencontraient leurs héritiers ? Deux rébellions, une seule galaxie : Luke, Leia et Han d'un côté, Rey, Finn et Poe de l'autre, et un seul drapeau de l'espoir à porter.",
+  "resistance|rebelles":"Et si les héritiers défiaient les héros d'hier ? La Résistance de Rey et Poe contre l'Alliance de Luke et Leia : deux rébellions, une seule galaxie, et la question de savoir qui incarne vraiment l'espoir."
+};
+function texteHistoireAlternative(f1, f2, cap1, cap2) {
+  const h1 = f1.heros[0].nom, h2 = f2.heros[0].nom;
+  const cle = f1.id + "|" + f2.id;
+  let coeur;
+  if (f1.id === f2.id) {
+    coeur = `Et si ${f1.nom} se déchirait de l'intérieur ? Deux factions rivales revendiquent le même héritage, le même drapeau et la même capitale : guerre civile fratricide, ${h1} contre son double, et un seul camp survivra pour porter le nom.`;
+  } else if (DUELS_CANON[cle]) {
+    coeur = DUELS_CANON[cle].startsWith("Et si") ? DUELS_CANON[cle] : "Et si… ? " + DUELS_CANON[cle];
+  } else if (BORDS[f1.id] === "lumiere" && BORDS[f2.id] === "lumiere") {
+    coeur = `Et si les défenseurs de la galaxie se disputaient son avenir ? ${f1.nom} et ${f2.nom} veulent tous deux la liberté, mais pas la même : choc des générations et des méthodes, ${h1} face à ${h2}, chacun persuadé d'être le vrai héritier de l'espoir.`;
+  } else if (BORDS[f1.id] === "obscur" && BORDS[f2.id] === "obscur") {
+    coeur = `Et si les tyrans se dévoraient entre eux ? ${f1.nom} refuse de céder la galaxie à ${f2.nom} : succession Sith, armées de la peur contre armées de la peur, et ${h1} qui doit briser ${h2} avant que l'autre ne le fasse.`;
+  } else if (f1.id === "mandaloriens" || f2.id === "mandaloriens") {
+    const autre = f1.id === "mandaloriens" ? f2 : f1;
+    coeur = `Et si les clans déclaraient la guerre pour Mandalore ? ${autre.nom} cherche à contrôler les routes, le beskar ou les guerriers mandaloriens ; les clans répondent comme toujours : par les armes, jetpacks au dos, ${h1} face à ${h2}.`;
+  } else if (BORDS[f1.id] === "crime" && BORDS[f2.id] === "crime") {
+    coeur = `Et si la guerre des cartels embrasait la galaxie ? ${f1.nom} et ${f2.nom} se disputent les routes de contrebande, l'épice, les primes et les mondes qui paient : pas d'idéologie, pas de Force, juste l'argent et la peur, ${h1} face à ${h2}, et un seul syndicat survivra pour taxer la Bordure Extérieure.`;
+  } else if (BORDS[f1.id] === "crime" || BORDS[f2.id] === "crime") {
+    const crime = BORDS[f1.id] === "crime" ? f1 : f2;
+    const autre = crime === f1 ? f2 : f1;
+    const enjeu = { "hutts":"briser le palais de Jabba et ses primes", "aube-ecarlate":"démasquer le syndicat fantôme de Maul", "pyke":"couper les routes de l'épice de Kessel", "soleil-noir":"purger les réseaux du Prince Xizor" }[crime.id];
+    coeur = `Et si ${autre.nom} déclarait la guerre au crime organisé ? Il faut ${enjeu} ; ${crime.nom} répond par la corruption, les chasseurs de primes et les trahisons, ${h1} face à ${h2}.`;
+  } else {
+    coeur = `Et si deux époques de la galaxie se rencontraient sur le champ de bataille ? ${f1.nom}, menée par ${h1}, affronte ${f2.nom} et ${h2} : un duel que les films n'ont jamais montré, où chaque camp découvre les armes et les héros d'un autre âge.`;
+  }
+  return `${coeur} Au premier rang : ${h1} pour ${f1.nom}, ${h2} pour ${f2.nom}. Tout se jouera entre ${cap1} et ${cap2} : qui tiendra les capitales tiendra la galaxie.`;
+}
+
+function texteBriefing() {
+  if (!etat) return "";
+  const c1 = etat.camps[0], c2 = etat.camps[1], f = c1.faction, r = c2.faction;
+  const depart1 = etat.planetes.filter(p => p.proprietaire === "joueur").map(p => p.nom).join(", ");
+  const depart2 = etat.planetes.filter(p => p.proprietaire === "ennemi").map(p => p.nom).join(", ");
+  const modeTxt = etat.mode === "duo" ? "à deux joueurs, même écran, sans IA" : `solo contre l'IA, difficulté ${difficulteChoisie.nom}`;
+  return `<p><strong style="color:${f.couleur}">${etiquetteCamp(0)}</strong> contre <strong style="color:${r.couleur}">${etiquetteCamp(1)}</strong> — ${modeTxt}.</p>
+    <p class="histoire-alternative"><strong>Et si… ?</strong> ${texteHistoireAlternative(f, r, c1.capitale.nom, c2.capitale.nom)}</p>
+    <p>${BRIEFINGS[f.id] || f.desc}</p><p>${BRIEFINGS[r.id] || r.desc}</p>
+    <p>${etiquetteCamp(0)} part de <strong>${depart1}</strong> (capitale ★ ${c1.capitale.nom}), héros : ${f.heros.map(h => h.nom).join(", ")}. ${etiquetteCamp(1)} tient <strong>${depart2}</strong> (capitale ★ ${c2.capitale.nom}), héros : ${r.heros.map(h => h.nom).join(", ")}.</p>
+    <p>Trésors de départ : <strong>◈ ${entier(c1.credits)} crédits</strong> contre <strong>◈ ${entier(c2.credits)}</strong>, puis chaque camp reçoit le revenu de ses planètes à la fin de son tour (+${revenuCamp(0)} / +${revenuCamp(1)} au départ). Objectif : ${OBJECTIF_PLANETES} planètes sur ${etat.planetes.length}, dont la capitale adverse.</p>`;
+}
+function afficherRegles(depuisGuerre) {
+  reglesDepuisGuerre = !!depuisGuerre;
+  const briefing = $("briefing-campagne");
+  if (briefing) briefing.innerHTML = texteBriefing();
+  $("ecran-choix").hidden = true;
+  $("ecran-guerre").hidden = true;
+  $("ecran-regles").hidden = false;
+  $("bouton-a-la-guerre").textContent = reglesDepuisGuerre ? "Retour à la guerre" : "À la guerre";
+  $("bouton-retour-choix").hidden = reglesDepuisGuerre;
+  $("ecran-regles").scrollIntoView({ behavior:"smooth", block:"start" });
+}
+function conseilStratege() {
+  if (!etat || etat.fini) return "";
+  const camp = campActif(), autre = campAutre(), prop = propCamp(indexActif());
+  const prefixe = etat.mode === "duo" ? `Conseil pour le Joueur ${etat.joueurActif}` : "Conseil du stratège";
+  if (camp.capitale.garnisonActuelle < 55)
+    return `⚠ ${prefixe} : ta capitale ${camp.capitale.nom} est affaiblie (garnison ${entier(camp.capitale.garnisonActuelle)}). Renforce-la ou évite de partir trop loin.`;
+  if (camp.credits < 10)
+    return `◈ ${prefixe} : trésor presque vide (${entier(camp.credits)} crédits). Tiens tes positions pour encaisser +${revenuCamp(indexActif())} crédits, ou vise une planète riche avec une petite flotte.`;
+  if (camp.moral < 35)
+    return `♥ ${prefixe} : le moral est bas (${entier(camp.moral)}%). Cherche une victoire jouable et un héros qui remonte le moral.`;
+  if (camp.flotte < 35)
+    return `${prefixe} : ta flotte est entamée (${entier(camp.flotte)}). Répare en tenant tes positions et choisis des tactiques économes.`;
+  const enRoute = (etat.flottesTransit || []).filter(fl => fl.campIndex === indexActif());
+  if (enRoute.length >= MAX_FLOTTES_TRANSIT)
+    return `▲ ${prefixe} : ${MAX_FLOTTES_TRANSIT} flottes sont déjà en transit (${enRoute.map(fl => fl.cibleNom + " au tour " + fl.tourArrivee).join(", ")}). Renforce ou tiens tes positions en attendant leurs arrivées.`;
+  const blesses = camp.heros.filter(h => !h.mort && h.indisponible > 0);
+  if (blesses.length)
+    return `✚ ${prefixe} : ${blesses.map(h => h.nom).join(", ")} récupère. Adapte ta tactique au héros disponible.`;
+  if (cible && cible.proprietaire !== prop) {
+    const est = estimationCible();
+    if (est && est.chance < 0.4)
+      return `${prefixe} : ${cible.nom} semble très risquée (~${Math.round(est.chance * 100)}%). Renforce ton déploiement ou commence par une planète plus faible et riche.`;
+    if (est && est.tours >= 2)
+      return `▲ ${prefixe} : ${cible.nom} est à ${est.tours} tours de trajet (arrivée au tour ${est.tourArrivee}). Pendant l'attente, sa garnison se renforcera d'environ +${entier(est.renfortEstime)} et l'adversaire pourra réagir : estimation à l'arrivée ~${Math.round(est.chanceArrivee * 100)}% contre ~${Math.round(est.chance * 100)}% aujourd'hui. Pars plus fort, ou vise plus près.`;
+    if (est && est.chance >= 0.75)
+      return `${prefixe} : ${cible.nom} est favorable (~${Math.round(est.chance * 100)}%), à ${est.tours} tour de trajet, et rapportera ${cible.valeur} crédits/tour.`;
+  }
+  if (territoiresCamp(indexActif()) >= OBJECTIF_PLANETES - 2 && autre.capitale.proprietaire !== prop)
+    return `${prefixe} : la victoire approche. Prépare une grande armada et ton meilleur héros pour ${autre.capitale.nom}, sans laisser ta capitale sans défense.`;
+  const riches = etat.planetes.filter(p => p.proprietaire !== prop).sort((a,b) => b.valeur - a.valeur)[0];
+  return `${prefixe} : ${camp.faction.nom} reçoit +${revenuCamp(indexActif())} crédits/tour. Pour te ravitailler, vise des mondes riches comme ${riches.nom} (${riches.valeur} crédits/tour), en vérifiant l'estimation.`;
+}
+function sauvegarderPartie() {
+  if (typeof localStorage === "undefined" || !etat || etat.fini) return;
+  try {
+    const data = {
+      version:7, mode:etat.mode, joueurActif:etat.joueurActif, flottesTransit:etat.flottesTransit || [], prochainIdFlotte:etat.prochainIdFlotte || 1,
+      factionId:etat.camps[0].faction.id, factionEnnemieId:etat.camps[1].faction.id,
+      difficulteId:difficulteChoisie.id, tour:etat.tour, batailles:etat.batailles,
+      camps:etat.camps.map(c => ({ flotte:c.flotte, moral:c.moral, credits:c.credits,
+        victoires:c.victoires, victoiresSuite:c.victoiresSuite,
+        heros:c.heros.map(h => ({ nom:h.nom, indisponible:h.indisponible, mort:!!h.mort, blessureTour:h.blessureTour, blessureCamp:h.blessureCamp, enTransit:!!h.enTransit })) })),
+      historique:etat.historique,
+      journalHtml:$("journal") ? $("journal").innerHTML : "",
+      cibleNom:cible ? cible.nom : null,
+      tactiqueId:tactiqueChoisie.id, deploiementId:deploiementChoisi.id,
+      herosNom:herosChoisi ? herosChoisi.nom : null,
+      planetes:etat.planetes.map(p => ({ nom:p.nom, proprietaire:p.proprietaire,
+        garnisonActuelle:p.garnisonActuelle, capitaleJoueur:!!p.capitaleJoueur, capitaleEnnemi:!!p.capitaleEnnemi }))
+    };
+    localStorage.setItem(CLE_SAUVEGARDE, JSON.stringify(data));
+  } catch (e) { /* sauvegarde indisponible : le jeu continue sans bloquer */ }
+}
+function migrerIdFaction(id) { return id === "syndicats" ? "hutts" : id; } // ancienne faction unique -> Cartel des Hutts
+function lireSauvegarde() {
+  try {
+    const brut = localStorage.getItem(CLE_SAUVEGARDE);
+    if (!brut) return null;
+    const data = JSON.parse(brut);
+    if (data) { data.factionId = migrerIdFaction(data.factionId); data.factionEnnemieId = migrerIdFaction(data.factionEnnemieId); }
+    return data;
+  } catch (e) { return null; }
+}
+function effacerSauvegarde() {
+  try { localStorage.removeItem(CLE_SAUVEGARDE); } catch (e) {}
+  afficherReprise();
+}
+function afficherReprise() {
+  const zone = $("reprise-partie");
+  if (!zone) return;
+  const data = lireSauvegarde();
+  if (!data || !FACTIONS.some(f => f.id === data.factionId)) { zone.hidden = true; zone.innerHTML = ""; return; }
+  const f = FACTIONS.find(x => x.id === data.factionId);
+  const rival = FACTIONS.find(x => x.id === data.factionEnnemieId) || FACTIONS.find(x => x.id === f.rival);
+  const diff = DIFFICULTES.find(d => d.id === data.difficulteId) || DIFFICULTES[1];
+  const nb = (data.planetes || []).filter(p => p.proprietaire === "joueur").length;
+  const creditsSauves = data.camps && data.camps[0] ? data.camps[0].credits : data.credits;
+  const modeTxt = data.mode === "duo" ? `à deux joueurs, au tour du Joueur ${data.joueurActif || 1}` : diff.nom;
+  zone.hidden = false;
+  zone.style.setProperty("--couleur-faction", f.couleur);
+  zone.innerHTML = `<strong>Partie sauvegardée</strong>
+    <span><span class="pastille-camp" style="background:${f.couleur}"></span>${f.nom} contre ${rival.nom} — ${modeTxt}, tour ${data.tour}, ${nb} planètes, ◈ ${entier(creditsSauves || 0)} crédits.</span>
+    <span class="rangee-boutons"><button type="button" id="bouton-reprendre" class="bouton-guerre">Reprendre la guerre</button>
+    <button type="button" id="bouton-effacer-sauvegarde" class="bouton-guerre bouton-secondaire">Effacer la sauvegarde</button></span>`;
+  $("bouton-reprendre").addEventListener("click", () => restaurerPartie(data));
+  $("bouton-effacer-sauvegarde").addEventListener("click", effacerSauvegarde);
+}
+function restaurerPartie(data) {
+  factionChoisie = FACTIONS.find(f => f.id === data.factionId);
+  factionEnnemieChoisie = FACTIONS.find(f => f.id === data.factionEnnemieId)
+    || FACTIONS.find(f => f.id === factionChoisie.rival); // anciennes sauvegardes solo
+  modeChoisi = data.mode === "duo" ? "duo" : "solo";
+  difficulteChoisie = DIFFICULTES.find(d => d.id === data.difficulteId) || DIFFICULTES[1];
+  nouvelleCampagne({ sansRegles:true });
+  etat.tour = data.tour; etat.batailles = data.batailles || 0;
+  etat.joueurActif = etat.mode === "duo" && data.joueurActif === 2 ? 2 : 1;
+  etat.historique = Array.isArray(data.historique) ? data.historique : [];
+  if (Array.isArray(data.camps)) {
+    data.camps.forEach((sc, i) => {
+      const camp = etat.camps[i]; if (!camp || !sc) return;
+      camp.flotte = sc.flotte; camp.moral = sc.moral; camp.credits = sc.credits;
+      camp.victoires = sc.victoires || 0; camp.victoiresSuite = sc.victoiresSuite || 0;
+    });
+  } else { // ancien format solo
+    etat.camps[0].flotte = data.flotte; etat.camps[0].moral = data.moral; etat.camps[0].credits = data.credits;
+    etat.camps[0].victoires = data.victoires || 0; etat.camps[0].victoiresSuite = data.victoiresSuite || 0;
+  }
+  (data.planetes || []).forEach(sp => {
+    const p = etat.planetes.find(x => x.nom === sp.nom);
+    if (!p) return;
+    p.proprietaire = sp.proprietaire; p.garnisonActuelle = sp.garnisonActuelle;
+    p.capitaleJoueur = !!sp.capitaleJoueur; p.capitaleEnnemi = !!sp.capitaleEnnemi; p.assiegee = false;
+    if (p.capitaleJoueur) { etat.capJoueur = p; etat.camps[0].capitale = p; }
+    if (p.capitaleEnnemi) { etat.capEnnemi = p; etat.camps[1].capitale = p; }
+  });
+  const restaurerHeros = (liste, sauves) => (sauves || []).forEach(sh => {
+    const h = liste.find(x => x.nom === sh.nom);
+    if (!h) return;
+    h.mort = !!sh.mort;
+    h.indisponible = h.mort ? 0 : Math.min(2, sh.indisponible || 0);
+    h.blessureTour = sh.blessureTour != null ? sh.blessureTour : null; h.blessureCamp = sh.blessureCamp;
+  });
+  if (Array.isArray(data.camps)) data.camps.forEach((sc, i) => restaurerHeros(etat.camps[i].heros, sc.heros));
+  else { restaurerHeros(etat.camps[0].heros, data.herosJoueur); restaurerHeros(etat.camps[1].heros, data.herosEnnemi); }
+  etat.flottesTransit = (Array.isArray(data.flottesTransit) ? data.flottesTransit : [])
+    .filter(fl => fl && etat.planetes.some(p => p.nom === fl.cibleNom) && etat.planetes.some(p => p.nom === fl.departNom));
+  etat.prochainIdFlotte = data.prochainIdFlotte || etat.flottesTransit.length + 1;
+  etat.camps.forEach(camp => camp.heros.forEach(h => { h.enTransit = false; }));
+  etat.flottesTransit.forEach(fl => {
+    const h = etat.camps[fl.campIndex] && etat.camps[fl.campIndex].heros.find(x => x.nom === fl.herosNom);
+    if (h && !h.mort) h.enTransit = true;
+  });
+  cible = etat.planetes.find(p => p.nom === data.cibleNom) || null;
+  const camp = campActif();
+  const toutesTactiques = [...TACTIQUES, { id:"speciale", nom:"★ " + camp.faction.speciale.nom, desc:camp.faction.speciale.desc, mult:camp.faction.speciale.bonus, pertes:0.8, cout:camp.faction.speciale.cout }];
+  tactiqueChoisie = toutesTactiques.find(t => t.id === data.tactiqueId) || TACTIQUES[0];
+  deploiementChoisi = DEPLOIEMENTS.find(d => d.id === data.deploiementId) || DEPLOIEMENTS[1];
+  herosChoisi = camp.heros.find(h => h.nom === data.herosNom && !h.mort && h.indisponible <= 0 && !h.enTransit) || herosDisponibles(camp.heros)[0] || null;
+  if (data.journalHtml) $("journal").innerHTML = data.journalHtml;
+  journal(`Partie reprise au tour ${etat.tour}${etat.mode === "duo" ? ", au tour du Joueur " + etat.joueurActif : ""}. La guerre continue.`, "journal-evenement");
+  $("ecran-choix").hidden = true; $("ecran-regles").hidden = true; $("ecran-guerre").hidden = false;
+  afficherTout();
+  if (etat.mode === "duo") afficherPassage();
+  else {
+    $("ecran-guerre").scrollIntoView({ behavior:"smooth", block:"start" });
+    if ((etat.flottesTransit || []).some(fl => fl.campIndex === 0 && fl.tourArrivee <= etat.tour)) {
+      debutBataille("arrivees"); afficherTout();
+      resoudreArrivees(0).catch(() => {}).finally(() => terminerSequenceBataille());
+    }
+  }
+}
+
+function territoires() { return territoiresCamp(0); }
+function territoiresEnnemi() { return territoiresCamp(1); }
+function revenu() { return revenuCamp(indexActif()); }
+function planeteDepart(ciblePlanete, camp) {
+  const miennes = etat.planetes.filter(p => p.proprietaire === camp);
+  if (!miennes.length) return camp === "joueur" ? etat.capJoueur : etat.capEnnemi;
+  return miennes.sort((a,b) => distancePlanetes(a,ciblePlanete) - distancePlanetes(b,ciblePlanete))[0];
+}
+function herosEnnemiPour(planete) {
+  const dispo = herosDisponibles(etat.camps[1].heros);
+  if (!dispo.length) return null;
+  if (planete.capitaleEnnemi) return dispo.slice().sort((a,b) => b.puissance - a.puissance)[0];
+  // En difficile, l'ennemi envoie plus souvent son meilleur heros.
+  if (difficulteChoisie.id === "difficile" && Math.random() < 0.55)
+    return dispo.slice().sort((a,b) => b.puissance - a.puissance)[0];
+  return choixHasard(dispo);
+}
+function estimationCible() {
+  const camp = campActif(), prop = propCamp(indexActif());
+  if (!cible || cible.proprietaire === prop) return null;
+  const depart = planeteDepart(cible, prop);
+  const fAtt = forceAttaque({ deploiement:deploiementChoisi.force, faction:camp.faction,
+    tactiqueMult:tactiqueChoisie.mult, heros:herosChoisi, moral:camp.moral });
+  const multCamp = etat.mode === "solo" && cible.proprietaire === "ennemi" ? difficulteChoisie.multEnnemi : 1.0;
+  const fDef = forceDefense({ garnison:cible.garnisonActuelle, defensePlanete:cible.defense,
+    multCamp, herosDefenseur: herosDefenseurDe(cible) });
+  const tours = toursTrajet(depart, cible);
+  const renfortEstime = tours * (3 + cible.valeur / 4) *
+    (etat.mode === "solo" && cible.proprietaire === "ennemi" ? difficulteChoisie.multEnnemi : 1);
+  const fDefArrivee = forceDefense({ garnison:cible.garnisonActuelle + renfortEstime,
+    defensePlanete:cible.defense, multCamp, herosDefenseur: herosDefenseurDe(cible) });
+  return { depart, duree:dureeTrajetMs(depart, cible), distance:distancePlanetes(depart, cible),
+    distanceCases:distanceCases(depart, cible), tours, tourArrivee:etat.tour + tours,
+    renfortEstime, chance:probabiliteVictoire(fAtt, fDef),
+    chanceArrivee:probabiliteVictoire(fAtt, fDefArrivee) };
+}
+
+
+function menacePlanete(p) {
+  const score = p.garnisonActuelle * p.defense;
+  if (score < 42) return { niveau:1, nom:"faible" };
+  if (score < 62) return { niveau:2, nom:"modérée" };
+  if (score < 85) return { niveau:3, nom:"forte" };
+  return { niveau:4, nom:"redoutable" };
+}
+function herosDefenseurDe(p) {
+  if (!p || p.proprietaire === "neutre") return null;
+  const liste = etat.camps[p.proprietaire === "joueur" ? 0 : 1].heros;
+  const dispo = herosDisponibles(liste);
+  if (!dispo.length) return null;
+  if (p.capitaleJoueur || p.capitaleEnnemi)
+    return dispo.slice().sort((a,b) => b.puissance - a.puissance)[0];
+  const miennes = etat.planetes.filter(x => x.proprietaire === p.proprietaire)
+    .sort((a,b) => a.nom.localeCompare(b.nom));
+  return dispo[miennes.indexOf(p) % dispo.length];
+}
+function initiales(nom) {
+  return nom.replace(/^(Général|Générale|Grand Moff|Comte|Capitaine|Amiral|Grand Amiral|Empereur|Dark) /, "")
+    .split(/[ -]/).filter(Boolean).slice(0,2).map(m => m[0]).join("").toUpperCase();
+}
+function noterHistorique(texte, classe) {
+  if (etat) etat.historique.unshift({ tour:etat.tour, texte, classe:classe || "" });
+}
+
+function afficherTout() {
+  if (!etat) return;
+  const f = etat.camps[0].faction, r = etat.camps[1].faction;
+  const actif = campActif(), fa = actif.faction, propActif = propCamp(indexActif());
+  const jaugeCamp = i => { const c = etat.camps[i];
+    const transit = (etat.flottesTransit || []).filter(fl => fl.campIndex === i);
+    const transitTxt = transit.length ? ` · ▲ ${transit.length} flotte(s) en transit (${transit.map(fl => fl.cibleNom + " t." + fl.tourArrivee).join(", ")})` : "";
+    return `<span><span class="pastille-camp" style="background:${c.faction.couleur}"></span><strong style="color:${c.faction.couleur}">${etiquetteCamp(i)}</strong> ${territoiresCamp(i)} planètes · Flotte ${entier(c.flotte)} · Moral ${entier(c.moral)}% · ◈ ${entier(c.credits)} (+${revenuCamp(i)}/tour)${transitTxt}</span>`; };
+  $("jauges").style.borderColor = fa.couleur;
+  $("jauges").innerHTML =
+    `<span>Tour <strong>${etat.tour}</strong>${etat.mode === "duo" ? ` — <strong style="color:${fa.couleur}">au Joueur ${etat.joueurActif} de jouer</strong>` : ""}</span>
+     ${jaugeCamp(0)}${jaugeCamp(1)}
+     <span>Objectif <strong>${OBJECTIF_PLANETES}/${etat.planetes.length}</strong> + capitale adverse</span>`;
+  const domination = $("domination");
+  if (domination) {
+    const total = etat.planetes.length;
+    const pj = territoires() / total * 100, pe = territoiresEnnemi() / total * 100;
+    const pn = 100 - pj - pe;
+    domination.innerHTML =
+      `<div class="domination-titre"><span style="color:${f.couleur}">${etiquetteCamp(0)} — ${territoires()}</span>` +
+      `<span>Domination galactique (objectif ${OBJECTIF_PLANETES} + capitale adverse)</span>` +
+      `<span style="color:${r.couleur}">${territoiresEnnemi()} — ${etiquetteCamp(1)}</span></div>` +
+      `<div class="domination-barre" role="img" aria-label="${f.nom} ${territoires()} planètes, neutres ${total - territoires() - territoiresEnnemi()}, ${r.nom} ${territoiresEnnemi()} planètes">` +
+      `<span class="domination-joueur" style="width:${pj}%;background:linear-gradient(90deg,${f.couleur}88,${f.couleur})"></span>` +
+      `<span class="domination-neutre" style="width:${pn}%"></span>` +
+      `<span class="domination-ennemi" style="width:${pe}%;background:linear-gradient(90deg,${r.couleur},${r.couleur}88)"></span></div>`;
+  }
+  const histo = $("historique");
+  if (histo) {
+    histo.innerHTML = etat.historique.length
+      ? etat.historique.map(h => `<p class="${h.classe}"><strong>Tour ${h.tour}</strong> — ${h.texte}</p>`).join("")
+      : "<p>Aucune bataille pour l'instant. La première offensive écrira l'histoire.</p>";
+  }
+  const legende = $("legende-guerre");
+  if (legende) legende.innerHTML =
+    `<span class="pastille" style="background:${f.couleur};box-shadow:0 0 8px ${f.couleur}"></span> ${etiquetteCamp(0)}${etat.mode === "solo" ? " (toi)" : ""}
+     <span class="pastille" style="background:${r.couleur};box-shadow:0 0 8px ${r.couleur}"></span> ${etiquetteCamp(1)}${etat.mode === "solo" ? " (IA)" : ""}
+     <span class="pastille" style="background:#71717a"></span> Neutre — clique une planète pour la viser. ★ = capitale. ▲ = flotte en transit (arrivée dans 1 à 3 tours selon la distance).`;
+
+// ---- Zoom / deplacement de la carte de guerre (comme l'onglet Carte) ----
+let vueGuerre = { echelle:1, x:0, y:0 };
+let glissementCarte = null;
+const doigtsCarte = new Map();
+let distanceDoigtsCarte = 0;
+let clicSupprimeCarte = false;
+function mondeCarte() { return document.querySelector("#carte-guerre .carte-guerre-monde"); }
+function appliquerVueGuerre() {
+  const carte = $("carte-guerre"), monde = mondeCarte();
+  if (!carte || !monde) return;
+  const w = carte.clientWidth, h = carte.clientHeight;
+  vueGuerre.echelle = Math.min(3.2, Math.max(1, vueGuerre.echelle));
+  vueGuerre.x = Math.min(0, Math.max(w - w * vueGuerre.echelle, vueGuerre.x));
+  vueGuerre.y = Math.min(0, Math.max(h - h * vueGuerre.echelle, vueGuerre.y));
+  monde.style.transform = `translate(${vueGuerre.x}px, ${vueGuerre.y}px) scale(${vueGuerre.echelle})`;
+  // Contre-echelle partielle : les etiquettes grandissent a peine quand on zoome
+  // (taille ecran x zoom^0.28, soit x1,36 a zoom 3 au lieu de x3).
+  carte.style.setProperty("--contre-zoom", (1 / Math.pow(vueGuerre.echelle, 0.72)).toFixed(4));
+  carte.classList.toggle("carte-zoomee", vueGuerre.echelle > 1.01);
+  carte.classList.toggle("zoom-fort", vueGuerre.echelle >= 1.8);
+  carte.classList.toggle("zoom-tres-fort", vueGuerre.echelle >= 2.6);
+}
+function zoomerGuerre(facteur, centreX, centreY) {
+  const carte = $("carte-guerre"); if (!carte) return;
+  const rect = carte.getBoundingClientRect();
+  const cx = centreX == null ? rect.width / 2 : centreX;
+  const cy = centreY == null ? rect.height / 2 : centreY;
+  const avant = vueGuerre.echelle;
+  const apres = Math.min(3.2, Math.max(1, avant * facteur));
+  if (apres === avant) return;
+  // Le point sous le curseur / les doigts reste sous le curseur.
+  vueGuerre.x = cx - (cx - vueGuerre.x) * (apres / avant);
+  vueGuerre.y = cy - (cy - vueGuerre.y) * (apres / avant);
+  vueGuerre.echelle = apres;
+  appliquerVueGuerre();
+}
+function recentrerGuerre() { vueGuerre = { echelle:1, x:0, y:0 }; appliquerVueGuerre(); }
+function brancherZoomGuerre() {
+  const carte = $("carte-guerre"); if (!carte || carte.dataset.zoomBranche) return;
+  carte.dataset.zoomBranche = "1";
+  const plus = $("zoom-guerre-plus"), moins = $("zoom-guerre-moins"), reset = $("zoom-guerre-reset");
+  const plein = $("zoom-guerre-plein");
+  if (plus) plus.addEventListener("click", () => zoomerGuerre(1.35));
+  if (moins) moins.addEventListener("click", () => zoomerGuerre(1 / 1.35));
+  if (reset) reset.addEventListener("click", recentrerGuerre);
+  if (plein) plein.addEventListener("click", () => {
+    const cadre = carte.closest(".carte-guerre-cadre") || carte;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (cadre.requestFullscreen) cadre.requestFullscreen().catch(() => {});
+  });
+  document.addEventListener("fullscreenchange", () => {
+    if (plein) plein.textContent = document.fullscreenElement ? "⛶ Quitter" : "⛶ Plein écran";
+    // La taille change : on replace etiquettes/badges a la nouvelle echelle.
+    requestAnimationFrame(() => { try { if (etat && !etat.fini) afficherTout(); } catch (e) {} appliquerVueGuerre(); });
+  });
+  carte.addEventListener("wheel", e => {
+    if (!e.ctrlKey) return; // molette normale = defilement libre de la page
+    e.preventDefault();
+    const rect = carte.getBoundingClientRect();
+    zoomerGuerre(e.deltaY < 0 ? 1.16 : 1 / 1.16, e.clientX - rect.left, e.clientY - rect.top);
+  }, { passive:false });
+  carte.addEventListener("dblclick", e => {
+    const rect = carte.getBoundingClientRect();
+    zoomerGuerre(1.6, e.clientX - rect.left, e.clientY - rect.top);
+  });
+  carte.addEventListener("pointerdown", e => {
+    doigtsCarte.set(e.pointerId, e);
+    if (doigtsCarte.size === 2) {
+      const [a, b] = [...doigtsCarte.values()];
+      distanceDoigtsCarte = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      glissementCarte = null;
+    } else if (vueGuerre.echelle > 1.01) {
+      glissementCarte = { x:e.clientX, y:e.clientY, vueX:vueGuerre.x, vueY:vueGuerre.y, bouge:false };
+    }
+  });
+  carte.addEventListener("pointermove", e => {
+    if (doigtsCarte.has(e.pointerId)) doigtsCarte.set(e.pointerId, e);
+    if (doigtsCarte.size === 2) {
+      const [a, b] = [...doigtsCarte.values()];
+      const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      const rect = carte.getBoundingClientRect();
+      if (distanceDoigtsCarte > 0) zoomerGuerre(d / distanceDoigtsCarte,
+        (a.clientX + b.clientX) / 2 - rect.left, (a.clientY + b.clientY) / 2 - rect.top);
+      distanceDoigtsCarte = d;
+      clicSupprimeCarte = true;
+      return;
+    }
+    if (!glissementCarte) return;
+    const dx = e.clientX - glissementCarte.x, dy = e.clientY - glissementCarte.y;
+    if (Math.hypot(dx, dy) > 6) { glissementCarte.bouge = true; clicSupprimeCarte = true; }
+    if (glissementCarte.bouge) {
+      vueGuerre.x = glissementCarte.vueX + dx;
+      vueGuerre.y = glissementCarte.vueY + dy;
+      appliquerVueGuerre();
+    }
+  });
+  const oublier = e => {
+    doigtsCarte.delete(e.pointerId);
+    if (doigtsCarte.size < 2) distanceDoigtsCarte = 0;
+    glissementCarte = null;
+    setTimeout(() => { clicSupprimeCarte = false; }, 60);
+  };
+  carte.addEventListener("pointerup", oublier);
+  carte.addEventListener("pointercancel", oublier);
+  // Un glisser/pincement ne doit pas selectionner une planete au relacher.
+  carte.addEventListener("click", e => {
+    if (clicSupprimeCarte) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+}
+
+// Placement anti-chevauchement des etiquettes : repulsion iterative des boites
+// nom+garnison (modele conservateur), puis badge heros place du cote oppose
+// a l'etiquette, angle choisi pour ne couvrir aucun nom.
+function placerEtiquettesCarte(items, carte) {
+  const W = carte.clientWidth || 1200, H = carte.clientHeight || W;
+  const telephone = W <= 820;
+  const facteurOffset = telephone ? 0.72 : 1;
+  const echelleTexte = telephone ? 0.82 : 1;
+  items.forEach(it => {
+    it.px = it.p.x / 100 * W; it.py = it.p.y / 100 * H;
+    it.cx = it.px + it.ex * facteurOffset; it.cy = it.py + it.ey * facteurOffset;
+    it.w = (it.p.nom.length * 6.3 + 46) * echelleTexte;
+    it.h = 20 * echelleTexte;
+  });
+  const borner = it => {
+    it.cx = Math.min(W - it.w / 2 - 2, Math.max(it.w / 2 + 2, it.cx));
+    it.cy = Math.min(H - it.h / 2 - 2, Math.max(it.h / 2 + 2, it.cy));
+  };
+  items.forEach(borner);
+  for (let tour = 0; tour < 160; tour++) {
+    let bouge = false;
+    for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+      const a = items[i], b = items[j];
+      const dx = b.cx - a.cx, dy = b.cy - a.cy;
+      const ox = (a.w + b.w) / 2 + 4 - Math.abs(dx);
+      const oy = (a.h + b.h) / 2 + 3 - Math.abs(dy);
+      if (ox <= 0 || oy <= 0) continue;
+      bouge = true;
+      if (ox < oy) { const pas = ox / 2 * (dx >= 0 ? 1 : -1); a.cx -= pas; b.cx += pas; }
+      else { const pas = oy / 2 * (dy >= 0 ? 1 : -1); a.cy -= pas; b.cy += pas; }
+      borner(a); borner(b);
+    }
+    if (!bouge) break;
+  }
+  items.forEach(it => {
+    const ox = (it.cx - it.px) / facteurOffset, oy = (it.cy - it.py) / facteurOffset;
+    it.b.style.setProperty("--etiquette-x", ox.toFixed(1) + "px");
+    it.b.style.setProperty("--etiquette-y", oy.toFixed(1) + "px");
+    it.b.style.setProperty("--rappel-longueur",
+      Math.max(0, Math.hypot(it.cx - it.px, it.cy - it.py) - it.taille / 2 - 4) / facteurOffset + "px");
+    it.b.style.setProperty("--rappel-angle", (Math.atan2(it.cy - it.py, it.cx - it.px) * 180 / Math.PI) + "deg");
+    const badge = it.b.querySelector(".badge-heros");
+    if (!badge) return;
+    const rayonBase = (telephone ? it.taille * 0.45 : it.taille) / 2;
+    const base = Math.atan2(it.cy - it.py, it.cx - it.px) + Math.PI;
+    let meilleur = null;
+    for (const rayon of [rayonBase + 10, rayonBase + 17, rayonBase + 25])
+    for (let k = 0; k < 24; k++) {
+      const ang = base + k * Math.PI / 12 * (k % 2 ? 1 : -1) * Math.ceil(k / 2);
+      const bx = it.px + Math.cos(ang) * rayon, by = it.py + Math.sin(ang) * rayon;
+      const bw = 36 * echelleTexte, bh = 16 * echelleTexte;
+      let score = Math.abs(k) * 0.5 + (rayon - rayonBase - 10) * 0.4;
+      if (bx < bw / 2 || bx > W - bw / 2 || by < bh / 2 || by > H - bh / 2) score += 4000;
+      items.forEach(o => {
+        const ox2 = (bw + o.w) / 2 + 2 - Math.abs(bx - o.cx);
+        const oy2 = (bh + o.h) / 2 + 2 - Math.abs(by - o.cy);
+        if (ox2 > 0 && oy2 > 0) score += ox2 * oy2;
+        if (o.badgeX != null) {
+          const ox3 = bw + 2 - Math.abs(bx - o.badgeX);
+          const oy3 = bh + 2 - Math.abs(by - o.badgeY);
+          if (ox3 > 0 && oy3 > 0) score += ox3 * oy3;
+        }
+      });
+      if (!meilleur || score < meilleur.score) meilleur = { score, bx, by };
+    }
+    it.badgeX = meilleur.bx; it.badgeY = meilleur.by;
+    badge.style.setProperty("--badge-x", (meilleur.bx - it.px).toFixed(1) + "px");
+    badge.style.setProperty("--badge-y", (meilleur.by - it.py).toFixed(1) + "px");
+  });
+}
+// Fond hologramme rouge coherent avec l'onglet Carte galactique :
+// grille A-U / 1-21, anneaux de regions autour du Noyau (Coruscant L-9), etoiles.
+function fondGuerreSVG() {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "fond-guerre");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  let html = "";
+  let graine = 42;
+  const hasardFond = () => { graine = (graine * 1103515245 + 12345) % 2147483648; return graine / 2147483648; };
+  const cx = 54.38, cy = 41.24; // Coruscant L-9
+  html += `<circle cx="${cx}" cy="${cy}" r="6" class="lueur-noyau-guerre"/><circle cx="${cx}" cy="${cy}" r="2" class="coeur-noyau-guerre"/>`;
+  for (let bras = 0; bras < 4; bras++) for (let i = 0; i < 130; i++) {
+    const t = hasardFond(), rayon = 3.5 + t * 45;
+    const angle = bras * Math.PI / 2 + t * 2.6 + (hasardFond() - 0.5) * 0.55;
+    const x = cx + Math.cos(angle) * rayon, y = cy + Math.sin(angle) * rayon * 0.92;
+    if (x < 3 || x > 97 || y < 3 || y > 97) continue;
+    html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.09 + hasardFond() * 0.2).toFixed(2)}" class="etoile-guerre" opacity="${((0.16 + hasardFond() * 0.62) * (1 - t * 0.45)).toFixed(2)}"/>`;
+  }
+  [7, 13, 19.5, 26.5, 34, 45].forEach(r => { html += `<circle cx="${cx}" cy="${cy}" r="${r}" class="anneau-region-guerre"/>`; });
+  html += `<text x="8" y="30" class="nom-region-guerre">Régions Inconnues</text>`;
+  html += `<text x="94" y="96" text-anchor="end" class="nom-region-guerre">Bordure Extérieure</text>`;
+  html += `<text x="${cx - 15}" y="${cy + 10}" class="nom-region-guerre">Noyau</text>`;
+  for (let i = 0; i <= 20; i++) {
+    const pos = (6.2 + i * 4.38).toFixed(2);
+    html += `<line x1="${pos}" y1="6.2" x2="${pos}" y2="93.8" class="ligne-grille-guerre"/>`;
+    html += `<line x1="6.2" y1="${pos}" x2="93.8" y2="${pos}" class="ligne-grille-guerre"/>`;
+    html += `<text x="${pos}" y="4.2" class="etiquette-grille-guerre">${String.fromCharCode(65 + i)}</text>`;
+    html += `<text x="3.4" y="${(+pos + 0.5).toFixed(2)}" class="etiquette-grille-guerre">${i + 1}</text>`;
+  }
+  svg.innerHTML = html;
+  return svg;
+}
+
+  // Carte : routes hyperspatiales + planetes aux couleurs des camps
+  const carte = $("carte-guerre");
+  carte.style.borderColor = fa.couleur;
+  carte.innerHTML = "";
+  brancherZoomGuerre();
+  const monde = document.createElement("div");
+  monde.className = "carte-guerre-monde";
+  carte.appendChild(monde);
+  monde.appendChild(fondGuerreSVG());
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "routes-guerre");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  svg.setAttribute("preserveAspectRatio", "none");
+  etat.planetes.forEach((a, i) => {
+    etat.planetes.slice(i + 1).forEach(b => {
+      if (distancePlanetes(a, b) < 15) {
+        const ligne = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        ligne.setAttribute("x1", a.x); ligne.setAttribute("y1", a.y);
+        ligne.setAttribute("x2", b.x); ligne.setAttribute("y2", b.y);
+        const memeCamp = a.proprietaire !== "neutre" && a.proprietaire === b.proprietaire;
+        ligne.setAttribute("class", "route-guerre" + (memeCamp ? " route-camp" : ""));
+        if (memeCamp) { const c = a.proprietaire === "joueur" ? f.couleur : r.couleur; ligne.style.stroke = c; ligne.style.color = c; }
+        svg.appendChild(ligne);
+      }
+    });
+  });
+  monde.appendChild(svg);
+  const etiquettesCarte = [];
+  etat.planetes.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button";
+    const couleur = p.proprietaire === "joueur" ? f.couleur : p.proprietaire === "ennemi" ? r.couleur : "#71717a";
+    const campNom = p.proprietaire === "neutre" ? "Neutre" : etiquetteCamp(p.proprietaire === "joueur" ? 0 : 1);
+    const menace = menacePlanete(p);
+    const herosDef = herosDefenseurDe(p);
+    const capitale = p.capitaleJoueur || p.capitaleEnnemi;
+    const taille = Math.round(Math.min(p.plafond || 44, Math.max(26, 22 + p.garnisonActuelle / 4.5 + (capitale ? 5 : 0))));
+    b.className = "planete-guerre proprietaire-" + p.proprietaire + (cible === p ? " ciblee" : "")
+      + (capitale ? " capitale" : "") + (p.assiegee ? " assiegee" : "");
+    b.style.left = p.x + "%"; b.style.top = p.y + "%";
+    b.style.setProperty("--couleur-planete", couleur);
+    b.style.setProperty("--planete-clair", p.couleurs[0]);
+    b.style.setProperty("--planete-base", p.couleurs[1]);
+    b.style.setProperty("--planete-sombre", p.couleurs[2]);
+    b.style.setProperty("--taille-planete", taille + "px");
+    const [ex, ey] = p.etiquette || [0, 34];
+    b.style.setProperty("--etiquette-x", ex + "px");
+    b.style.setProperty("--etiquette-y", ey + "px");
+    b.style.setProperty("--rappel-longueur", Math.max(0, Math.hypot(ex, ey) - taille / 2 - 4) + "px");
+    b.style.setProperty("--rappel-angle", (Math.atan2(ey, ex) * 180 / Math.PI) + "deg");
+    const pointsMenace = "●".repeat(menace.niveau) + "○".repeat(4 - menace.niveau);
+    b.innerHTML =
+      `<span class="sphere-planete"><span class="anneau-camp"></span><span class="point-planete"></span>` +
+      (capitale ? `<span class="couronne-capitale" aria-hidden="true">★</span>` : "") +
+      (herosDef ? `<span class="badge-heros" title="${herosDef.nom} défend ${p.nom}">⚔${initiales(herosDef.nom)}</span>` : "") +
+      (p.assiegee ? `<span class="badge-siege">ASSIÉGÉE</span>` : "") +
+      `</span><span class="rappel-etiquette" aria-hidden="true"></span>` +
+      `<span class="etiquette-planete"><span class="nom-planete">${p.nom}</span>` +
+      `<span class="garnison-planete">${entier(p.garnisonActuelle)} <span class="menace menace-${menace.niveau}" title="Menace ${menace.nom}">${pointsMenace}</span></span></span>` +
+      `<span class="infobulle-planete${p.y < 26 ? " infobulle-bas" : ""}${p.x < 20 ? " infobulle-gauche" : ""}${p.x > 80 ? " infobulle-droite" : ""}">` +
+      `<strong>${p.nom}</strong>${capitale ? " ★ capitale" : ""} · grille ${p.grille}<br>${campNom}<br>` +
+      `Garnison ${entier(p.garnisonActuelle)} · menace ${menace.nom}<br>` +
+      `Revenu ${p.valeur}/tour · ${p.terrain}` +
+      (herosDef ? `<br>Défendue par ${herosDef.nom}` : "") +
+      (p.assiegee ? `<br>⚠ Bataille en cours !` : "") + `</span>`;
+    b.setAttribute("aria-label", `${p.nom}, grille galactique ${p.grille}, ${campNom}, garnison ${entier(p.garnisonActuelle)}, menace ${menace.nom}`);
+    b.addEventListener("click", () => { if (!enBataille && !etat.fini) { cible = p; afficherTout(); } });
+    monde.appendChild(b);
+    etiquettesCarte.push({ p, b, ex, ey, taille });
+  });
+  placerEtiquettesCarte(etiquettesCarte, carte);
+  // Flottes en transit : route pointillee + escadrille qui avance d'etape en etape.
+  (etat.flottesTransit || []).forEach(fl => {
+    const pos = positionTransit(fl, etat.planetes);
+    if (!pos) return;
+    const couleur = etat.camps[fl.campIndex].faction.couleur;
+    const restantes = Math.max(0, fl.tourArrivee - etat.tour);
+    const route = document.createElement("div");
+    route.className = "route-transit";
+    const dx = pos.vers.x - pos.de.x, dy = pos.vers.y - pos.de.y;
+    route.style.left = pos.de.x + "%"; route.style.top = pos.de.y + "%";
+    route.style.width = Math.hypot(dx, dy) + "%";
+    route.style.transform = `rotate(${Math.atan2(dy, dx) * 180 / Math.PI}deg)`;
+    route.style.borderTopColor = couleur;
+    monde.appendChild(route);
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+    const marqueur = document.createElement("span");
+    marqueur.className = "flotte-transit";
+    marqueur.style.left = pos.x + "%"; marqueur.style.top = pos.y + "%";
+    marqueur.style.color = couleur;
+    marqueur.title = `${etiquetteCamp(fl.campIndex)} : flotte ${fl.departNom} → ${fl.cibleNom}${fl.herosNom ? ", menée par " + fl.herosNom : ""}, arrivée au tour ${fl.tourArrivee} (dans ${restantes} tour(s))`;
+    marqueur.innerHTML = `<span class="vaisseaux-transit" style="transform:translate(-50%,-50%) rotate(${angle}deg)">▲▲▲</span><span class="eta-transit">${fl.cibleNom} · t.${fl.tourArrivee}</span>`;
+    monde.appendChild(marqueur);
+  });
+  appliquerVueGuerre();
+  // Panneau cible + estimation honnete
+  const info = $("cible-info");
+  if (!cible) {
+    info.style.borderLeftColor = fa.couleur;
+    info.textContent = (etat.mode === "duo" ? `Joueur ${etat.joueurActif}, choisis` : "Choisis") + " une planète sur la carte.";
+  } else {
+    const camp = cible.proprietaire === "neutre" ? "neutre" : etiquetteCamp(cible.proprietaire === "joueur" ? 0 : 1);
+    const couleurCamp = cible.proprietaire === "joueur" ? f.couleur : cible.proprietaire === "ennemi" ? r.couleur : "#a1a1aa";
+    info.style.borderLeftColor = couleurCamp;
+    const menaceCible = menacePlanete(cible);
+    const herosCible = herosDefenseurDe(cible);
+    let html = `<strong style="color:${couleurCamp}">${cible.nom}</strong> (${camp}, grille galactique ${cible.grille}) — garnison ${entier(cible.garnisonActuelle)}, menace ${menaceCible.nom}, défense du terrain ×${cible.defense.toFixed(2)}, revenu ${cible.valeur}/tour.<br>${cible.terrain}. ${cible.desc}` +
+      (herosCible ? `<br>⚔ Défendue par <strong>${herosCible.nom}</strong> (${herosCible.titre}).` : "");
+    const est = estimationCible();
+    if (est) {
+      const pct = Math.round(est.chance * 100);
+      const mot = pct >= 75 ? "favorable" : pct >= 55 ? "jouable" : pct >= 40 ? "risqué" : "très risqué";
+      html += `<br><strong>Estimation :</strong> ~${pct}% de victoire (${mot}) avec ${herosChoisi ? herosChoisi.nom : "aucun héros"}, ${tactiqueChoisie.nom.toLowerCase()}, ${deploiementChoisi.nom.toLowerCase()}.`;
+      html += `<br><strong>Trajet :</strong> départ de ${est.depart.nom} (${est.depart.grille}) vers ${cible.nom} (${cible.grille}), distance ${est.distanceCases.toFixed(1).replace(".", ",")} cases de grille galactique = <strong>${est.tours} tour(s) d'attente</strong>, arrivée et bataille au <strong>tour ${est.tourArrivee}</strong>. Crédits et héros engagés dès le départ ; pendant l'attente, la garnison se renforcera d'environ +${entier(est.renfortEstime)} (estimation à l'arrivée ~${Math.round(est.chanceArrivee * 100)}%).`;
+    }
+    info.innerHTML = html;
+  }
+  // Heros du joueur
+  const zoneH = $("choix-heros");
+  if (zoneH) {
+    zoneH.innerHTML = "";
+    actif.heros.forEach(h => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "carte-heros" + (herosChoisi === h ? " choisi" : "") + (h.mort ? " mort" : h.enTransit ? " transit" : h.indisponible > 0 ? " blesse" : "");
+      b.style.setProperty("--couleur-faction", fa.couleur);
+      b.disabled = h.mort || h.indisponible > 0 || h.enTransit || enBataille;
+      const bonusP = Math.round((h.puissance - 1) * 100);
+      const bonusPertes = Math.round((1 - h.pertes) * 100);
+      b.innerHTML = `<strong>${h.mort ? "☠ " : ""}${h.nom}</strong><span>${h.titre}</span>
+        <span class="forces">${h.mort ? "Tombé au combat — perdu pour toute la campagne." : h.enTransit ? "▲ En transit avec sa flotte — indisponible jusqu'à la bataille d'arrivée." : h.indisponible > 0 ? "✚ Blessé — indisponible encore " + h.indisponible + " tour(s), puis il revient." : h.desc}</span>
+        ${h.pouvoir ? `<span class="pouvoir-heros">⚡ ${h.pouvoir.nom} — ${h.pouvoir.desc}.</span>` : ""}
+        <span class="stats-heros">Puissance +${bonusP}% · Pertes ${bonusPertes >= 0 ? "-" + bonusPertes : "+" + Math.abs(bonusPertes)}% · Moral +${h.moral}</span>`;
+      b.addEventListener("click", () => { herosChoisi = h; afficherTout(); });
+      zoneH.appendChild(b);
+    });
+  }
+  // Tactiques (+ speciale)
+  const zoneT = $("choix-tactique"); zoneT.innerHTML = "";
+  const toutes = [...TACTIQUES, { id:"speciale", nom:"★ " + fa.speciale.nom, desc:fa.speciale.desc, mult:fa.speciale.bonus, pertes:0.8, cout:fa.speciale.cout }];
+  toutes.forEach(t => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "bouton-choix" + (tactiqueChoisie.id === t.id ? " choisi" : "");
+    if (tactiqueChoisie.id === t.id) { b.style.background = fa.couleur; b.style.borderColor = fa.couleur; b.style.color = "#050505"; }
+    b.textContent = t.nom; b.title = t.desc;
+    b.disabled = enBataille;
+    b.addEventListener("click", () => { tactiqueChoisie = t; afficherTout(); });
+    zoneT.appendChild(b);
+  });
+  const zoneD = $("choix-deploiement"); zoneD.innerHTML = "";
+  DEPLOIEMENTS.forEach(d => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "bouton-choix" + (deploiementChoisi === d ? " choisi" : "");
+    if (deploiementChoisi === d) { b.style.background = fa.couleur; b.style.borderColor = fa.couleur; b.style.color = "#050505"; }
+    b.textContent = `${d.nom} (${d.cout} crédits)`;
+    b.disabled = enBataille;
+    b.addEventListener("click", () => { deploiementChoisi = d; afficherTout(); });
+    zoneD.appendChild(b);
+  });
+  const coutTotal = deploiementChoisi.cout + (tactiqueChoisie.cout || 0);
+  const herosOk = !herosChoisi || (!herosChoisi.mort && herosChoisi.indisponible <= 0 && !herosChoisi.enTransit);
+  const transitActif = (etat.flottesTransit || []).filter(fl => fl.campIndex === indexActif());
+  const flotteEngagee = transitActif.reduce((somme, fl) => somme + (fl.deploiement ? fl.deploiement.force * 0.5 : 15), 0);
+  const peutAttaquer = cible && cible.proprietaire !== propActif && actif.credits >= coutTotal
+    && actif.flotte - flotteEngagee >= 15 && transitActif.length < MAX_FLOTTES_TRANSIT
+    && herosOk && !enBataille && !etat.fini;
+  const boutonAttaque = $("bouton-attaquer");
+  boutonAttaque.disabled = !peutAttaquer;
+  boutonAttaque.style.background = fa.couleur;
+  boutonAttaque.style.borderColor = fa.couleur;
+  boutonAttaque.style.color = "#050505";
+  const estBouton = cible && cible.proprietaire !== propActif ? estimationCible() : null;
+  boutonAttaque.textContent = enBataille ? "Flotte en mouvement…"
+    : transitActif.length >= MAX_FLOTTES_TRANSIT ? `${MAX_FLOTTES_TRANSIT} flottes déjà en transit — attends une arrivée`
+    : cible && cible.proprietaire !== propActif
+      ? `Lancer la flotte sur ${cible.nom} (${coutTotal} crédits, arrivée tour ${estBouton ? estBouton.tourArrivee : "?"})` : "Lancer l'offensive";
+  $("bouton-defendre").hidden = !(cible && cible.proprietaire === propActif);
+  $("bouton-defendre").disabled = actif.credits < 15 || enBataille || etat.fini || renfortFaitCeTour;
+  $("bouton-defendre").textContent = renfortFaitCeTour ? "Garnison renforcée ✓ — clique Fin du tour" : "Renforcer la garnison (15 crédits)";
+  majBoutonsFinTour(); // Fin du tour : toujours disponible pendant le tour
+  const conseil = $("conseil-stratege");
+  if (conseil) { conseil.textContent = conseilStratege(); conseil.style.borderLeftColor = fa.couleur; }
+  if (!enBataille) sauvegarderPartie();
+}
+
+// ---- Trajet visible des vaisseaux ----
+async function trajetFlotte(de, vers, faction, nombreVaisseaux, dureeForcee) {
+  const carte = mondeCarte() || $("carte-guerre");
+  const duree = dureeForcee || dureeTrajetMs(de, vers);
+  const angle = Math.atan2(vers.y - de.y, vers.x - de.x) * 180 / Math.PI + 90;
+  // Route lumineuse
+  const route = document.createElement("div");
+  route.className = "route-trajet";
+  const dx = vers.x - de.x, dy = vers.y - de.y;
+  route.style.left = de.x + "%"; route.style.top = de.y + "%";
+  route.style.width = Math.hypot(dx, dy) + "%";
+  route.style.transform = `rotate(${Math.atan2(dy, dx) * 180 / Math.PI}deg)`;
+  route.style.background = `linear-gradient(90deg, ${faction.couleur}22, ${faction.couleur})`;
+  carte.appendChild(route);
+  // Escadrille : triangles aux couleurs du camp, en formation
+  const vaisseaux = [];
+  const nb = nombreVaisseaux || 5;
+  for (let i = 0; i < nb; i++) {
+    const v = document.createElement("span");
+    v.className = "vaisseau-trajet";
+    v.textContent = "▲";
+    v.style.color = faction.couleur;
+    v.style.textShadow = `0 0 10px ${faction.couleur}, 0 0 3px #fff`;
+    const decalageX = (i - (nb - 1) / 2) * 1.6;
+    const decalageY = Math.abs(i - (nb - 1) / 2) * 1.2;
+    v.style.left = (de.x + decalageX) + "%";
+    v.style.top = (de.y + decalageY) + "%";
+    v.style.transform = `translate(-50%,-50%) rotate(${angle}deg)`;
+    carte.appendChild(v);
+    vaisseaux.push({ el:v, decalageX, decalageY });
+  }
+  const debut = performance.now();
+  await new Promise(resolve => {
+    let termine = false;
+    const finir = () => { if (!termine) { termine = true; resolve(); } };
+    setTimeout(finir, duree + 1500); // filet : onglet en arriere-plan, rAF gele
+    function etape(maintenant) {
+      const t = Math.min(1, (maintenant - debut) / duree);
+      const avance = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // acceleration puis freinage
+      vaisseaux.forEach(({ el, decalageX, decalageY }) => {
+        el.style.left = (de.x + dx * avance + decalageX * (1 - avance * 0.5)) + "%";
+        el.style.top = (de.y + dy * avance + decalageY * (1 - avance * 0.5)) + "%";
+      });
+      if (t < 1 && !termine) requestAnimationFrame(etape); else finir();
+    }
+    requestAnimationFrame(etape);
+  });
+  vaisseaux.forEach(({ el }) => el.remove());
+  setTimeout(() => route.remove(), 900);
+  return duree;
+}
+function explosions(planete) {
+  const carte = mondeCarte() || $("carte-guerre");
+  for (let i = 0; i < 16; i++) {
+    const s = document.createElement("span");
+    s.className = "explosion";
+    s.style.left = (planete.x + hasard(-4, 4)) + "%";
+    s.style.top = (planete.y + hasard(-5, 5)) + "%";
+    s.style.animationDelay = (i * 0.12) + "s";
+    carte.appendChild(s);
+    setTimeout(() => s.remove(), 2400);
+  }
+}
+function ondeConquete(planete, couleur) {
+  const carte = mondeCarte() || $("carte-guerre");
+  if (!carte) return;
+  for (let i = 0; i < 2; i++) {
+    const onde = document.createElement("span");
+    onde.className = "onde-conquete";
+    onde.style.left = planete.x + "%"; onde.style.top = planete.y + "%";
+    onde.style.borderColor = couleur;
+    onde.style.boxShadow = `0 0 24px ${couleur}, inset 0 0 24px ${couleur}`;
+    onde.style.animationDelay = (i * 0.35) + "s";
+    carte.appendChild(onde);
+    setTimeout(() => onde.remove(), 2200);
+  }
+}
+function renfortsVisuels(liste) {
+  const carte = mondeCarte() || $("carte-guerre");
+  if (!carte) return;
+  liste.forEach(({ planete, gain, couleur }) => {
+    const s = document.createElement("span");
+    s.className = "renfort-visuel";
+    s.textContent = "+" + entier(gain);
+    s.style.left = planete.x + "%"; s.style.top = (planete.y - 4) + "%";
+    s.style.color = couleur;
+    carte.appendChild(s);
+    setTimeout(() => s.remove(), 2600);
+  });
+}
+function effetEcran(classe) {
+  const e = $("effet-ecran");
+  e.className = "effet-ecran " + classe;
+  e.hidden = false;
+  setTimeout(() => { e.hidden = true; }, 1600);
+}
+
+// Pouvoir special : se declenche au hasard pendant la bataille, effet visible.
+function declencherPouvoir(heros, campNom, planeteNom) {
+  const neutre = { puissance:1, pertes:1, moral:0 };
+  if (!heros || !heros.pouvoir || Math.random() >= heros.pouvoir.chance) return neutre;
+  const p = heros.pouvoir;
+  journal(`⚡ Pouvoir — ${heros.nom} (${campNom}) : ${p.nom} ! ${p.desc} à ${planeteNom}.`, "journal-pouvoir");
+  return { puissance:p.puissance, pertes:p.pertes, moral:p.moral };
+}
+// Sort du heros apres la bataille : mort definitive (rare) ou blessure 1-2 tours.
+const RISQUES_HEROS = {
+  attaquant:{ "victoire-ecrasante":[0.01,0.08], "victoire":[0.02,0.12], "victoire-couteuse":[0.05,0.28],
+    "defaite-serree":[0.07,0.32], "defaite":[0.10,0.35], "deroute":[0.16,0.40], "retraite":[0.02,0.12] },
+  defenseur:{ "victoire-ecrasante":[0.10,0.32], "victoire":[0.06,0.28], "victoire-couteuse":[0.04,0.22],
+    "defaite-serree":[0.02,0.15], "defaite":[0.015,0.10], "deroute":[0.01,0.07], "retraite":[0.01,0.08] }
+};
+function sortHeros(heros, role, issue, campNom, planeteNom, campIndex) {
+  if (!heros || heros.mort) return null;
+  const [pMort, pBlessure] = (RISQUES_HEROS[role] || {})[issue] || [0.02, 0.15];
+  const tirage = Math.random();
+  if (tirage < pMort) {
+    heros.mort = true; heros.indisponible = 0; heros.blessureTour = null;
+    journal(`☠ ${heros.nom} (${campNom}) est TOMBÉ AU COMBAT à ${planeteNom}. Perdu définitivement pour toute la campagne : son nom rejoint les héros morts.`, "journal-mort");
+    noterHistorique(`☠ ${heros.nom} (${campNom}) tombe au combat à ${planeteNom}.`, "journal-mort");
+    return "mort";
+  }
+  if (tirage < pMort + pBlessure) {
+    const grave = ["victoire-couteuse","defaite-serree","defaite","deroute"].includes(issue)
+      || (role === "defenseur" && issue === "victoire-ecrasante");
+    heros.indisponible = grave && Math.random() < 0.65 ? 2 : 1;
+    heros.blessureTour = etat.tour; heros.blessureCamp = campIndex;
+    journal(`✚ ${heros.nom} (${campNom}) est blessé à ${planeteNom} : évacué, indisponible ${heros.indisponible} tour(s), puis il reviendra au front.`, "journal-evenement");
+    return "blesse";
+  }
+  return null;
+}
+
+// ---- Flottes en transit : 1 a 3 tours d'attente selon la distance ----
+// Lancement au tour T, arrivee et bataille au debut du tour T + duree du camp
+// attaquant (avant son action de ce tour-la). Pendant l'attente : credits deja
+// payes, heros embarque indisponible, flotte engagee, defense qui se renforce.
+async function lancerFlotte(indexCamp, humain, options) {
+  const opts = options || {};
+  const camp = etat.camps[indexCamp];
+  const planete = opts.cible || cible;
+  const depart = planeteDepart(planete, propCamp(indexCamp));
+  const heros = opts.heros !== undefined ? opts.heros : herosChoisi;
+  const tactique = opts.tactique || tactiqueChoisie;
+  const deploiement = opts.deploiement || deploiementChoisi;
+  const cout = opts.cout != null ? opts.cout : deploiement.cout + (tactique.cout || 0);
+  const tours = toursTrajet(depart, planete);
+  camp.credits = Math.max(0, camp.credits - cout);
+  if (heros) heros.enTransit = true;
+  const flotte = { id:etat.prochainIdFlotte++, campIndex:indexCamp, humain:!!humain,
+    departNom:depart.nom, cibleNom:planete.nom, herosNom:heros ? heros.nom : null,
+    tactique:{ id:tactique.id, nom:tactique.nom, desc:tactique.desc, mult:tactique.mult, pertes:tactique.pertes, cout:tactique.cout || 0 },
+    deploiement:{ id:deploiement.id, nom:deploiement.nom, force:deploiement.force, cout:deploiement.cout },
+    cout, forceIA:opts.forceIA || null, distanceCases:distanceCases(depart, planete),
+    dureeTours:tours, tourDepart:etat.tour, tourArrivee:etat.tour + tours };
+  etat.flottesTransit.push(flotte);
+  journal(`▲ Tour ${etat.tour} — ${etiquetteCamp(indexCamp)} lance sa flotte de ${depart.nom} (${depart.grille}) vers ${planete.nom} (${planete.grille})${heros ? ", menée par " + heros.nom : ""} : ${flotte.distanceCases.toFixed(1).replace(".", ",")} cases de grille galactique, ${tours} tour(s) de trajet, arrivée et bataille au tour ${flotte.tourArrivee}. ${cout} crédits engagés dès maintenant${heros ? ", " + heros.nom + " est indisponible pendant le voyage" : ""}.`, "journal-evenement");
+  journal(`Pendant l'attente, ${planete.nom} se renforcera et l'adversaire pourra réagir : c'est le risque des longs trajets. ${etiquetteCamp(indexCamp)} peut agir à ses prochains tours (renforcer, tenir, ou lancer une autre flotte, ${MAX_FLOTTES_TRANSIT} maximum en transit).`);
+  noterHistorique(`▲ ${etiquetteCamp(indexCamp)} lance une flotte ${depart.nom} → ${planete.nom} (${tours} tour(s), arrivée tour ${flotte.tourArrivee}).`, "journal-evenement");
+  if (herosChoisi && herosChoisi.enTransit)
+    herosChoisi = herosDisponibles(campActif().heros)[0] || null;
+  afficherTout();
+  // Petit saut de depart visible, puis le marqueur de transit prend le relais.
+  const etape = { x:depart.x + (planete.x - depart.x) * 0.16, y:depart.y + (planete.y - depart.y) * 0.16 };
+  await trajetFlotte(depart, etape, camp.faction,
+    deploiement.id === "grande" ? 7 : deploiement.id === "petite" ? 3 : 5, 900);
+  afficherTout();
+  return flotte;
+}
+async function resoudreArrivees(indexCamp) {
+  let arrivee;
+  while (!etat.fini && (arrivee = (etat.flottesTransit || [])
+      .filter(fl => fl.campIndex === indexCamp && fl.tourArrivee <= etat.tour)
+      .sort((a,b) => a.tourArrivee - b.tourArrivee || a.id - b.id)[0])) {
+    etat.flottesTransit = etat.flottesTransit.filter(fl => fl.id !== arrivee.id);
+    const camp = etat.camps[indexCamp];
+    const heros = camp.heros.find(h => h.nom === arrivee.herosNom) || null;
+    if (heros) heros.enTransit = false;
+    const planete = etat.planetes.find(p => p.nom === arrivee.cibleNom);
+    if (!planete) continue;
+    if (planete.proprietaire === propCamp(indexCamp)) {
+      journal(`▲ La flotte de ${etiquetteCamp(indexCamp)} arrive à ${planete.nom} au tour ${etat.tour}… mais la planète est déjà à elle. Les vaisseaux se mettent en orbite de garde${heros ? ", " + heros.nom + " est de nouveau disponible" : ""}.`, "journal-evenement");
+      noterHistorique(`▲ Flotte de ${etiquetteCamp(indexCamp)} arrivée à ${planete.nom}, déjà conquise : pas de bataille.`, "journal-evenement");
+      afficherTout();
+      continue;
+    }
+    journal(`▲ ARRIVÉE au tour ${etat.tour} : la flotte de ${etiquetteCamp(indexCamp)} sort de l'hyperespace devant ${planete.nom} après ${arrivee.dureeTours} tour(s) de trajet. La garnison a eu le temps de se renforcer (${entier(planete.garnisonActuelle)}).`, "journal-titre");
+    afficherTout(); descendreAuRapport();
+    await bataille(planete, indexCamp, etat.mode === "duo" || indexCamp === 0, arrivee);
+    if (verifierFin()) return;
+  }
+  afficherTout();
+}
+
+async function bataille(planete, indexAttaquant, humain, flotteTransit) {
+  const campAtt = etat.camps[indexAttaquant];
+  const campDef = etat.camps[1 - indexAttaquant];
+  const f = campAtt.faction;
+  const defenseur = campDef.faction;
+  const etiquetteAtt = etiquetteCamp(indexAttaquant);
+  const etiquetteDef = etiquetteCamp(1 - indexAttaquant);
+  const unite = i => f.unites[i % f.unites.length];
+  const uniteDef = i => defenseur.unites[i % defenseur.unites.length];
+  const depart = flotteTransit
+    ? etat.planetes.find(p => p.nom === flotteTransit.departNom) || planeteDepart(planete, propCamp(indexAttaquant))
+    : planeteDepart(planete, propCamp(indexAttaquant));
+  const herosAtt = flotteTransit
+    ? campAtt.heros.find(h => h.nom === flotteTransit.herosNom) || null
+    : humain ? herosChoisi : herosEnnemiPour(planete);
+  const herosDef = herosDefenseurDe(planete);
+  const tactique = flotteTransit ? flotteTransit.tactique : tactiqueChoisie;
+  const deploiement = flotteTransit ? flotteTransit.deploiement : deploiementChoisi;
+
+  journal(`— Tour ${etat.tour}${etat.mode === "duo" ? " · Joueur " + (indexAttaquant + 1) : ""} : bataille de ${etiquetteAtt} pour ${planete.nom} —`, "journal-titre");
+  if (flotteTransit) {
+    journal(`La flotte partie de ${depart.nom} au tour ${flotteTransit.tourDepart}${herosAtt ? ", menée par " + herosAtt.nom : ""}, achève son trajet de ${flotteTransit.dureeTours} tour(s) et fonce sur ${planete.nom}.`);
+    const pos = positionTransit({ ...flotteTransit, tourArrivee:etat.tour + 1 }, etat.planetes);
+    await trajetFlotte(pos || depart, planete, f,
+      deploiement.id === "grande" ? 7 : deploiement.id === "petite" ? 3 : 5, 1000);
+  } else {
+    await trajetFlotte(depart, planete, f, 5);
+  }
+  planete.assiegee = true; afficherTout();
+  journal(`Arrivée en orbite de ${planete.nom} : les ${unite(0)} sortent de l'hyperespace. L'alarme retentit dans toute la garnison${herosDef ? ", " + herosDef.nom + " prend le commandement de la défense" : ""}.`);
+  await attendre(900);
+  journal(`Combat spatial : les ${unite(1)} plongent sur les défenses. Les ${uniteDef(0)} ripostent, l'espace se remplit de traits de turbolasers et d'épaves en feu.`);
+  explosions(planete);
+  await attendre(1100);
+  if (humain) {
+    if (tactique.id === "speciale") journal(`Tactique spéciale : ${f.speciale.nom} ! ${f.speciale.desc}`);
+    else journal(`Tactique : ${tactique.nom}. ${tactique.desc}`);
+  }
+  journal(`Débarquement : les ${unite(2)} touchent le sol sous le feu des ${uniteDef(2)}${herosAtt ? ". " + herosAtt.nom + " est signalé au cœur des combats" : ""}.`);
+  await attendre(1100);
+
+  // Fenetre de retraite pour le joueur humain, avant l'issue.
+  if (humain) {
+    retraiteDemandee = false;
+    const boutonRetraite = $("bouton-retraite");
+    if (boutonRetraite) boutonRetraite.hidden = false;
+    journal("Le combat au sol fait rage. Tu peux encore ordonner la retraite pour sauver ta flotte…", "journal-evenement");
+    await attendre(1600);
+    if (boutonRetraite) boutonRetraite.hidden = true;
+    if (retraiteDemandee) {
+      const pertes = Math.max(3, planete.garnisonActuelle * 0.16 * tactique.pertes);
+      campAtt.flotte = Math.max(0, campAtt.flotte - pertes * 0.6);
+      campAtt.moral = Math.max(0, campAtt.moral - 5);
+      planete.garnisonActuelle = Math.max(10, planete.garnisonActuelle - pertes * 0.7);
+      planete.assiegee = false;
+      noterHistorique(`Retraite de ${etiquetteAtt} devant ${planete.nom} : flotte sauvée, planète non prise.`, "journal-evenement");
+      journal(`RETRAITE ordonnée à ${planete.nom} : les survivants rembarquent sous le feu. Pertes limitées (${entier(pertes * hasard(0.2,0.4))} vaisseaux, ${entier(pertes * hasard(150,320))} soldats), mais le moral en prend un coup et ${planete.nom} tient toujours.`, "journal-defaite");
+      const retour = depart.proprietaire === propCamp(indexAttaquant) ? depart : planeteDepart(planete, propCamp(indexAttaquant));
+      journal(`La flotte reflue vers ${retour.nom}.`);
+      await trajetFlotte(planete, retour, f, 3, 1000);
+      campAtt.victoiresSuite = 0;
+      sortHeros(herosAtt, "attaquant", "retraite", etiquetteAtt, planete.nom, indexAttaquant);
+      if (herosChoisi && (herosChoisi.mort || herosChoisi.indisponible > 0 || herosChoisi.enTransit))
+        herosChoisi = herosDisponibles(campActif().heros)[0] || null;
+      afficherTout();
+      return false;
+    }
+  }
+
+  // Pouvoirs speciaux des heros, avant la resolution
+  const pouvoirAtt = declencherPouvoir(herosAtt, etiquetteAtt, planete.nom);
+  const pouvoirDef = declencherPouvoir(herosDef, etiquetteDef, planete.nom);
+  const herosAttEff = herosAtt ? { ...herosAtt, puissance:herosAtt.puissance * pouvoirAtt.puissance, pertes:herosAtt.pertes * pouvoirAtt.pertes } : null;
+  const herosDefEff = herosDef ? { ...herosDef, puissance:herosDef.puissance * pouvoirDef.puissance } : null;
+  campAtt.moral = Math.min(100, campAtt.moral + pouvoirAtt.moral);
+  campDef.moral = Math.max(0, campDef.moral - pouvoirAtt.moral * 0.5);
+  if (pouvoirDef.moral) campDef.moral = Math.min(100, campDef.moral + pouvoirDef.moral);
+
+  // Resolution probabiliste
+  let resultat;
+  if (humain) {
+    if (!flotteTransit) campAtt.credits -= deploiement.cout + (tactique.cout || 0);
+    resultat = resoudreBataille({
+      deploiement:deploiement.force, faction:f, tactiqueMult:tactique.mult,
+      tactiquePertes:tactique.pertes, heros:herosAttEff, moral:campAtt.moral,
+      garnison:planete.garnisonActuelle, defensePlanete:planete.defense,
+      multCamp: etat.mode === "solo" && planete.proprietaire === "ennemi" ? difficulteChoisie.multEnnemi : 1.0,
+      herosDefenseur:herosDefEff
+    });
+  } else {
+    // IA qui s'adapte : plus le joueur gagne, plus la contre-offensive est lourde.
+    const adaptation = 1 + Math.min(0.45, etat.camps[0].victoiresSuite * 0.09) + Math.min(0.3, etat.tour * 0.012);
+    const forceIA = flotteTransit && flotteTransit.forceIA ? flotteTransit.forceIA : hasard(24, 42) * adaptation;
+    resultat = resoudreBataille({
+      deploiement:forceIA, faction:f, tactiqueMult:1.05, tactiquePertes:1,
+      heros:herosAttEff, moral:78,
+      garnison:planete.garnisonActuelle, defensePlanete:planete.defense,
+      multCamp: difficulteChoisie.id === "facile" ? 1.05 : 0.95,
+      herosDefenseur:herosDefEff
+    });
+    // La difficulte pese sur la force reelle de l'attaquant IA.
+    resultat.forceAtt *= difficulteChoisie.multIA;
+    resultat.victoire = resultat.forceAtt > resultat.forceDef;
+    resultat.marge = resultat.forceAtt / Math.max(1, resultat.forceDef);
+  }
+  etat.batailles++;
+  const { victoire, issue, pertesAtt, pertesDef } = resultat;
+  const vaisseauxAtt = entier(pertesAtt * hasard(0.2, 0.45));
+  const soldatsAtt = entier(pertesAtt * hasard(180, 420));
+  const vaisseauxDef = entier(pertesDef * hasard(0.2, 0.45));
+  const soldatsDef = entier(pertesDef * hasard(180, 420));
+  journal(`Combat au sol : rue par rue, tranchée par tranchée. Les ${unite(3)} percent les lignes, les ${uniteDef(3)} tiennent chaque position.`);
+  explosions(planete);
+  await attendre(1100);
+
+  const textesIssue = {
+    "victoire-ecrasante": `VICTOIRE ÉCRASANTE de ${etiquetteAtt} à ${planete.nom} ! La garnison est balayée, le drapeau change sur la capitale planétaire avant la nuit.`,
+    "victoire": `VICTOIRE de ${etiquetteAtt} à ${planete.nom} ! La garnison dépose les armes après de durs combats.`,
+    "victoire-couteuse": `Victoire coûteuse de ${etiquetteAtt} à ${planete.nom} : la planète tombe, mais les rangs sont décimés et les hôpitaux de campagne débordent.`,
+    "defaite-serree": `Défaite serrée pour ${etiquetteAtt} à ${planete.nom} : à quelques heures près, la planète tombait. La garnison, saignée à blanc, tient encore.`,
+    "defaite": `L'offensive de ${etiquetteAtt} est repoussée à ${planete.nom} ! Les survivants battent en retraite vers l'orbite, poursuivis par les ${uniteDef(1)}.`,
+    "deroute": `DÉROUTE de ${etiquetteAtt} à ${planete.nom} ! La flotte d'assaut est brisée, les épaves pleuvent sur la planète.`
+  };
+  journal(textesIssue[issue] || textesIssue.victoire, victoire ? "journal-victoire" : "journal-defaite");
+  const humainConcerne = etat.mode === "duo" || indexAttaquant === 0;
+  if (victoire) {
+    planete.proprietaire = propCamp(indexAttaquant);
+    planete.garnisonActuelle = Math.max(16, (resultat.forceAtt - resultat.forceDef) * 0.7 + 24);
+    campAtt.victoires++; campAtt.victoiresSuite++;
+    campAtt.moral = Math.min(100, campAtt.moral + (issue === "victoire-couteuse" ? 3 : 7) + ((herosAtt && herosAtt.moral) || 0) * 0.4);
+    campDef.moral = Math.max(0, campDef.moral - 10);
+    effetEcran(humainConcerne ? "effet-victoire" : "effet-defaite");
+  } else {
+    planete.garnisonActuelle = Math.max(10, planete.garnisonActuelle - pertesDef * (issue === "defaite-serree" ? 0.75 : 0.45));
+    campAtt.victoiresSuite = 0;
+    campAtt.moral = Math.max(0, campAtt.moral - (issue === "defaite-serree" ? 5 : 9));
+    campDef.moral = Math.min(100, campDef.moral + 6);
+    effetEcran(humainConcerne ? "effet-defaite" : "effet-victoire");
+  }
+  journal(`Pertes — ${etiquetteAtt} : ${vaisseauxAtt} vaisseaux, ${soldatsAtt} soldats. Défenseurs : ${vaisseauxDef} vaisseaux, ${soldatsDef} soldats.`);
+  planete.assiegee = false;
+  noterHistorique(victoire
+    ? `${etiquetteAtt} conquiert ${planete.nom}${herosAtt ? " (menée par " + herosAtt.nom + ")" : ""} — ${issue.replace(/-/g, " ")}.`
+    : `${planete.nom} repousse ${etiquetteAtt}${herosAtt ? " (" + herosAtt.nom + ")" : ""} — ${issue.replace(/-/g, " ")}.`,
+    victoire ? "journal-victoire" : "journal-defaite");
+  if (humain) campAtt.flotte = Math.max(0, campAtt.flotte - pertesAtt * 0.65); // en solo, la flotte IA reste une menace abstraite
+  // Sort des heros : mort definitive rare, blessure 1-2 tours, surtout si bataille serree/perdue.
+  sortHeros(herosAtt, "attaquant", issue, etiquetteAtt, planete.nom, indexAttaquant);
+  sortHeros(herosDef, "defenseur", issue, etiquetteDef, planete.nom, 1 - indexAttaquant);
+  if (herosChoisi && (herosChoisi.mort || herosChoisi.indisponible > 0 || herosChoisi.enTransit)) {
+    const rempla = herosDisponibles(campActif().heros)[0];
+    herosChoisi = rempla || null;
+    if (rempla) journal(`${rempla.nom} prend le commandement des armées.`);
+    else journal("Aucun héros disponible pour le camp actif : ses officiers mèneront les prochaines batailles sans héros.", "journal-evenement");
+  }
+  afficherTout();
+  if (victoire) ondeConquete(planete, f.couleur);
+  return victoire;
+}
+
+function afficherPassage() {
+  const passage = $("ecran-passage");
+  if (!passage) return;
+  const camp = campActif();
+  passage.innerHTML = `<div class="passage-carte" style="border-color:${camp.faction.couleur}">
+    <p class="regles-kicker">Écran de passage</p>
+    <h3>Au tour du Joueur ${etat.joueurActif}</h3>
+    <p><strong style="color:${camp.faction.couleur}">${camp.faction.nom}</strong> — tour ${etat.tour}. Passe l'écran au Joueur ${etat.joueurActif}, puis il clique quand il est prêt. Ses choix repartent à zéro : cible, héros, tactique et déploiement.</p>
+    <button type="button" id="bouton-passage" class="bouton-guerre bouton-grand" style="background:${camp.faction.couleur};border-color:${camp.faction.couleur};color:#050505">Joueur ${etat.joueurActif}, à toi — afficher mon tour</button></div>`;
+  passage.hidden = false;
+  $("bouton-passage").addEventListener("click", async () => {
+    passage.hidden = true;
+    afficherTout();
+    $("ecran-guerre").scrollIntoView({ behavior:"smooth", block:"start" });
+    if ((etat.flottesTransit || []).some(fl => fl.campIndex === indexActif() && fl.tourArrivee <= etat.tour)) {
+      debutBataille("arrivees"); afficherTout();
+      try { await resoudreArrivees(indexActif()); }
+      finally { await terminerSequenceBataille(); }
+    }
+  });
+  passage.scrollIntoView({ behavior:"smooth", block:"center" });
+}
+
+async function finDeTour() {
+  renfortFaitCeTour = false;
+  const index = indexActif(), camp = campActif(), prop = propCamp(index);
+  camp.credits += revenuCamp(index);
+  camp.flotte = Math.min(camp.faction.flotte + 45, camp.flotte + 8);
+  const renforts = [];
+  etat.planetes.forEach(p => {
+    const avant = p.garnisonActuelle;
+    if (etat.mode === "solo") {
+      if (p.proprietaire === "joueur") p.garnisonActuelle = Math.min(125, p.garnisonActuelle + 3 + p.valeur / 4);
+      else if (p.proprietaire === "ennemi") p.garnisonActuelle = Math.min(135, p.garnisonActuelle + (3 + p.valeur / 4) * difficulteChoisie.multEnnemi);
+      else p.garnisonActuelle = Math.min(80, p.garnisonActuelle + 1);
+    } else if (p.proprietaire === prop) {
+      p.garnisonActuelle = Math.min(125, p.garnisonActuelle + 3 + p.valeur / 4);
+    } else if (p.proprietaire === "neutre" && index === 1) {
+      p.garnisonActuelle = Math.min(80, p.garnisonActuelle + 1);
+    }
+    const gain = p.garnisonActuelle - avant;
+    if (gain >= 2 && p.proprietaire !== "neutre")
+      renforts.push({ planete:p, gain, couleur: etat.camps[p.proprietaire === "joueur" ? 0 : 1].faction.couleur });
+  });
+  // Heros blesses du camp qui vient de jouer : 1 ou 2 de SES tours manques.
+  const campsRecuperation = etat.mode === "solo" ? [0,1] : [index];
+  campsRecuperation.forEach(ci => etat.camps[ci].heros.forEach(h => {
+    if (h.mort || h.indisponible <= 0) return;
+    if (h.blessureTour != null && h.blessureTour >= etat.tour && h.blessureCamp === ci && etat.mode === "duo") return;
+    if (h.blessureTour != null && h.blessureTour >= etat.tour && etat.mode === "solo") return;
+    h.indisponible--;
+    if (h.indisponible <= 0) { h.blessureTour = null; journal(`✚ ${h.nom} (${etiquetteCamp(ci)}) est rétabli : de retour au front dès son prochain tour.`, "journal-evenement"); }
+  }));
+  if (Math.random() < 0.55) {
+    const ev = choixHasard(EVENEMENTS);
+    ev.effet(camp);
+    journal(`Événement de guerre (${etiquetteCamp(index)}) : ` + ev.texte, "journal-evenement");
+  }
+  afficherTout();
+  renfortsVisuels(renforts);
+  (etat.flottesTransit || []).forEach(fl => {
+    const restantes = fl.tourArrivee - etat.tour;
+    if (restantes > 0)
+      journal(`▲ Flotte de ${etiquetteCamp(fl.campIndex)} en route vers ${fl.cibleNom} : arrivée dans ${restantes} tour(s), au tour ${fl.tourArrivee}.`, "journal-evenement");
+  });
+  if (verifierFin()) return;
+  if (etat.mode === "duo") {
+    etat.joueurActif = etat.joueurActif === 1 ? 2 : 1;
+    if (etat.joueurActif === 1) etat.tour++;
+    cible = null; tactiqueChoisie = TACTIQUES[0]; deploiementChoisi = DEPLOIEMENTS[1];
+    herosChoisi = herosDisponibles(campActif().heros)[0] || null;
+    journal(`Le tour passe au Joueur ${etat.joueurActif} (${campActif().faction.nom}). Revenu du camp précédent encaissé, garnisons renforcées.`, "journal-evenement");
+    afficherTout();
+    sauvegarderPartie();
+    afficherPassage();
+    return;
+  }
+  // Solo : d'abord les arrivees IA dues ce tour, puis l'IA lance (ou non) une
+  // nouvelle flotte qui mettra 1 a 3 tours a arriver, comme le joueur.
+  await resoudreArrivees(1);
+  if (etat.fini) return;
+  const campIA = etat.camps[1];
+  campIA.credits += revenuCamp(1);
+  campIA.flotte = Math.min(campIA.faction.flotte + 45, campIA.flotte + 8);
+  const cibles = etat.planetes.filter(p => p.proprietaire === "joueur");
+  const transitIA = (etat.flottesTransit || []).filter(fl => fl.campIndex === 1);
+  const chanceLancement = difficulteChoisie.agressivite * (transitIA.length ? 0.55 : 1);
+  if (cibles.length && transitIA.length < MAX_FLOTTES_TRANSIT && campIA.credits >= 20 && Math.random() < chanceLancement) {
+    await attendre(600);
+    if (territoiresEnnemi() <= 3 && Math.random() < 0.4) {
+      campIA.capitale.garnisonActuelle = Math.min(150, campIA.capitale.garnisonActuelle + 22);
+      journal(`⚠ ${campIA.faction.nom} consolide sa capitale ${campIA.capitale.nom} : renforts massifs signalés par nos espions.`, "journal-defaite");
+    } else {
+      const triees = cibles.slice().sort((a,b) => a.garnisonActuelle - b.garnisonActuelle);
+      const viseCapitale = etat.camps[0].capitale.garnisonActuelle < 55 && Math.random() < 0.45;
+      const cibleEnnemi = viseCapitale ? etat.camps[0].capitale : triees[Math.floor(Math.random() * Math.min(3, triees.length))];
+      const adaptation = 1 + Math.min(0.45, etat.camps[0].victoiresSuite * 0.09) + Math.min(0.3, etat.tour * 0.012);
+      journal(`⚠ Contre-offensive en préparation : ${campIA.faction.nom} vise ${cibleEnnemi.nom} !`, "journal-defaite");
+      await lancerFlotte(1, false, { cible:cibleEnnemi, heros:herosEnnemiPour(cibleEnnemi),
+        tactique:TACTIQUES[0], deploiement:DEPLOIEMENTS[1], cout:20,
+        forceIA:hasard(24, 42) * adaptation });
+    }
+  }
+  etat.tour++;
+  // Arrivees du joueur au debut de son nouveau tour, avant son action.
+  await resoudreArrivees(0);
+  if (etat.fini) return;
+  herosChoisi = herosChoisi && !herosChoisi.mort && herosChoisi.indisponible <= 0 && !herosChoisi.enTransit ? herosChoisi : herosDisponibles(etat.camps[0].heros)[0] || null;
+  journal(`Le front se stabilise. Tour ${etat.tour} : à toi de jouer, commandant. Revenu +${revenuCamp(0)} crédits, garnisons renforcées.`);
+  afficherTout();
+  verifierFin();
+}
+
+function verifierFin() {
+  if (etat.fini) return true;
+  let gagnant = -1, raison = "";
+  for (let i = 0; i < 2; i++) {
+    const camp = etat.camps[i], autre = etat.camps[1 - i];
+    if (territoiresCamp(i) >= OBJECTIF_PLANETES && autre.capitale.proprietaire === propCamp(i)) {
+      gagnant = i; raison = `${autre.capitale.nom} est tombée et ${etiquetteCamp(i)} tient ${territoiresCamp(i)} planètes.`; break;
+    }
+    if (camp.capitale.proprietaire !== propCamp(i)) { gagnant = 1 - i; raison = `La capitale de ${etiquetteCamp(i)}, ${camp.capitale.nom}, est tombée.`; break; }
+    if (territoiresCamp(i) === 0) { gagnant = 1 - i; raison = `${etiquetteCamp(i)} ne tient plus aucune planète.`; break; }
+    if (camp.moral <= 0) { gagnant = 1 - i; raison = `Le moral de ${etiquetteCamp(i)} s'est effondré : son armée se débande.`; break; }
+    // En solo, seule la flotte du joueur compte (celle de l'IA est abstraite).
+    if ((etat.mode === "duo" || i === 0) && camp.flotte <= 0) { gagnant = 1 - i; raison = `La flotte de ${etiquetteCamp(i)} est anéantie, il ne reste que des épaves.`; break; }
+  }
+  if (gagnant < 0) return false;
+  etat.fini = true;
+  const passage = $("ecran-passage"); if (passage) passage.hidden = true;
+  effacerSauvegarde();
+  const campG = etat.camps[gagnant], campP = etat.camps[1 - gagnant];
+  const fin = $("ecran-fin");
+  fin.hidden = false;
+  const victoireJoueur = etat.mode === "duo" || gagnant === 0;
+  fin.className = "ecran-fin " + (victoireJoueur ? "fin-victoire" : "fin-defaite");
+  fin.style.borderColor = campG.faction.couleur;
+  fin.innerHTML = `<h3>${victoireJoueur ? "🏆" : "☠"} ${etat.mode === "duo" ? `VICTOIRE DU JOUEUR ${gagnant + 1}` : gagnant === 0 ? "VICTOIRE TOTALE" : "EFFONDREMENT"}</h3>
+    <p>${raison} En ${etat.tour} tours et ${etat.batailles} batailles, <strong style="color:${campG.faction.couleur}">${etiquetteCamp(gagnant)}</strong> l'emporte sur <strong style="color:${campP.faction.couleur}">${etiquetteCamp(1 - gagnant)}</strong> (${territoiresCamp(gagnant)} planètes contre ${territoiresCamp(1 - gagnant)}). ${campG.heros.filter(h=>!h.mort).map(h=>h.nom).join(", ") || "Ses officiers"} entrent dans la légende.</p>`;
+  journal(`FIN DE LA GUERRE — ${etiquetteCamp(gagnant)} l'emporte. ${raison}`, "journal-titre");
+  noterHistorique(`🏆 ${etiquetteCamp(gagnant)} remporte la guerre contre ${etiquetteCamp(1 - gagnant)}.`, "journal-victoire");
+  effetEcran(victoireJoueur ? "effet-victoire" : "effet-defaite");
+  if (victoireJoueur) confettis(gagnant);
+  fin.scrollIntoView({ behavior:"smooth", block:"center" });
+  afficherTout();
+  return true;
+}
+function confettis(gagnant) {
+  const couleurs = [etat.camps[gagnant || 0].faction.couleur, "#facc15", "#f4f4f5", etat.camps[1 - (gagnant || 0)].faction.couleur];
+  for (let i = 0; i < 70; i++) {
+    const s = document.createElement("span");
+    s.className = "confetti";
+    s.style.left = Math.random() * 100 + "vw";
+    s.style.background = couleurs[i % couleurs.length];
+    s.style.animationDelay = (Math.random() * 0.8) + "s";
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 4200);
+  }
+}
+
+if (typeof document !== "undefined") {
+  const boutonCarte = $("bouton-remonter-carte");
+  if (boutonCarte) {
+    boutonCarte.addEventListener("click", remonterALaCarte);
+    const rapport = $("rapport-guerre");
+    if (rapport && "IntersectionObserver" in window) {
+      new IntersectionObserver(entrees => {
+        boutonCarte.hidden = !entrees.some(e => e.isIntersecting);
+      }, { threshold: 0.08 }).observe(rapport);
+    }
+  }
+  $("bouton-commencer").addEventListener("click", () => nouvelleCampagne());
+  $("bouton-a-la-guerre").addEventListener("click", () => {
+    $("ecran-regles").hidden = true;
+    $("ecran-guerre").hidden = false;
+    afficherTout();
+    $("ecran-guerre").scrollIntoView({ behavior:"smooth", block:"start" });
+  });
+  $("bouton-retour-choix").addEventListener("click", () => {
+    $("ecran-regles").hidden = true;
+    $("ecran-guerre").hidden = true;
+    $("ecran-choix").hidden = false;
+    afficherChoixFactions(true);
+  });
+  const boutonRetourModes = $("bouton-retour-modes");
+  if (boutonRetourModes) boutonRetourModes.addEventListener("click", () => afficherMenuModes(true));
+  const boutonRetourModesRegles = $("bouton-retour-modes-regles");
+  if (boutonRetourModesRegles) boutonRetourModesRegles.addEventListener("click", () => {
+    $("ecran-regles").hidden = true;
+    $("ecran-guerre").hidden = true;
+    $("ecran-choix").hidden = false;
+    afficherMenuModes(true);
+  });
+  $("bouton-regles").addEventListener("click", () => { if (!enBataille) afficherRegles(true); });
+  $("bouton-nouvelle-guerre").addEventListener("click", () => {
+    if (enBataille) return;
+    effacerSauvegarde();
+    $("ecran-guerre").hidden = true;
+    $("ecran-regles").hidden = true;
+    $("ecran-fin").hidden = true;
+    const passage = $("ecran-passage"); if (passage) passage.hidden = true;
+    $("ecran-choix").hidden = false;
+    afficherMenuModes(true);
+  });
+  $("bouton-attaquer").addEventListener("click", async () => {
+    if (!cible || enBataille) return;
+    debutBataille("tour"); afficherTout(); descendreAuRapport();
+    try {
+      await lancerFlotte(indexActif(), true, { cible });
+      if (!verifierFin()) await finDeTour();
+    } catch (e) { journal("⚠ Interruption pendant la manoeuvre, le front est stabilisé : à toi de jouer.", "journal-evenement"); }
+    finally { await terminerSequenceBataille(); }
+  });
+  const boutonRetraite = $("bouton-retraite");
+  if (boutonRetraite) boutonRetraite.addEventListener("click", () => {
+    retraiteDemandee = true;
+    boutonRetraite.hidden = true;
+    journal("Ordre de retraite transmis à la flotte !", "journal-evenement");
+  });
+  $("bouton-defendre").addEventListener("click", () => {
+    const camp = campActif();
+    if (!cible || enBataille || renfortFaitCeTour || camp.credits < 15 || cible.proprietaire !== propCamp(indexActif())) return;
+    camp.credits -= 15;
+    cible.garnisonActuelle += 32;
+    renfortFaitCeTour = true;
+    journal(`Renforts envoyés par ${etiquetteCamp(indexActif())} sur ${cible.nom} : garnison portée à ${entier(cible.garnisonActuelle)}. ✅ Renforcement fait pour ce tour : clique maintenant « ⏭ Fin du tour » pour valider et passer la main.`);
+    noterHistorique(`${etiquetteCamp(indexActif())} renforce ${cible.nom} (garnison ${entier(cible.garnisonActuelle)}).`, "journal-evenement");
+    renfortsVisuels([{ planete:cible, gain:32, couleur:camp.faction.couleur }]);
+    ondeConquete(cible, camp.faction.couleur);
+    afficherTout();
+  });
+  $("bouton-passer").addEventListener("click", demanderFinDuTour);
+  const boutonFinTourHaut = $("bouton-fin-tour-haut");
+  if (boutonFinTourHaut) boutonFinTourHaut.addEventListener("click", demanderFinDuTour);
+  $("bouton-recommencer").addEventListener("click", () => nouvelleCampagne({ sansRegles:true }));
+  $("bouton-changer").addEventListener("click", () => {
+    $("ecran-guerre").hidden = true;
+    $("ecran-regles").hidden = true;
+    $("ecran-fin").hidden = true;
+    $("ecran-choix").hidden = false;
+    afficherMenuModes(true);
+  });
+  afficherMenuModes(false);
+}
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { FACTIONS, PLANETES, TACTIQUES, DEPLOIEMENTS, DIFFICULTES,
+    OBJECTIF_PLANETES, texteHistoireAlternative, forceAttaque, forceDefense, probabiliteVictoire,
+    resoudreBataille, distancePlanetes, distanceCases, toursTrajet, dureeTrajetMs, facteurMoral, menacePlanete, POUVOIRS, RISQUES_HEROS, MAX_FLOTTES_TRANSIT };
+}

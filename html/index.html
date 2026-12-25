@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Jeu Star Wars : Guerre Galactique, campagne militaire tour par tour entre 12 factions, et bientôt L'Épreuve de la Force, histoire interactive.">
+    <meta name="theme-color" content="#050505">
+    <title>Jeu Star Wars — Guerre Galactique</title>
+    <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css?v=1">
+</head>
+<body>
+    <!-- Barre du haut : nom du site + menu (trois barres sur téléphone) -->
+    <header class="barre-haut">
+        <a class="marque" href="index.html">Jeu <span>Star Wars</span></a>
+        <nav class="menu" aria-label="Navigation principale">
+            <a href="index.html" aria-current="page">Accueil</a>
+            <a href="guerre.html">Guerre Galactique</a>
+            <a href="https://nlg-2005.github.io/archives-de-la-force/">Archives de la Force</a>
+        </nav>
+    </header>
+
+    <!-- Grand titre d'accueil, avec les chiffres du jeu -->
+    <section class="hero-jeu">
+        <p class="kicker-jeu">Campagne galactique tour par tour</p>
+        <h1 class="titre-jeu">Jeu Star Wars</h1>
+        <p class="accroche-jeu">Commandant, la galaxie est à prendre. Choisis ta faction, celle d'en face, mène tes flottes de planète en planète et conquiers la galaxie — seul contre l'ordinateur, ou à deux sur le même écran.</p>
+        <div class="stats-jeu">
+            <span class="stat-jeu"><strong>12</strong> factions</span>
+            <span class="stat-jeu"><strong>69</strong> héros</span>
+            <span class="stat-jeu"><strong>144</strong> duels possibles</span>
+            <span class="stat-jeu"><strong>21</strong> planètes</span>
+        </div>
+        <a class="bouton-guerre bouton-cta" href="guerre.html">⚔ Entrer en guerre</a>
+    </section>
+
+    <main class="conteneur">
+        <!-- Les deux jeux : un jouable, un bientôt -->
+        <section class="section-jeu reveler">
+            <h2>Les jeux</h2>
+            <div class="jeux-cartes">
+                <article class="jeu-carte jeu-actif">
+                    <h2>⚔ Guerre Galactique</h2>
+                    <p>Choisis le mode solo ou à deux joueurs, ta faction ET celle d'en face parmi 12 camps, dont les 4 syndicats du crime différenciés : Cartel des Hutts, Aube écarlate, Syndicat Pyke et Soleil Noir. Tous les duels sont possibles, même Empire contre Séparatistes ou Rébellion contre Résistance, chacun avec son histoire alternative « Et si… ? ». Batailles en plusieurs phases, trajets de flotte de 1 à 3 tours, pertes, retraites, héros des films : une vraie campagne militaire.</p>
+                    <a class="bouton-guerre" href="guerre.html">Jouer maintenant</a>
+                </article>
+                <article class="jeu-carte jeu-bientot">
+                    <h2>✦ L'Épreuve de la Force</h2>
+                    <p>Histoire interactive : tu es un padawan pendant la Guerre des Clones, et tes choix feront pencher la balance entre Lumière et Obscurité. Plusieurs fins possibles selon le chemin que tu prendras. En préparation…</p>
+                    <span class="badge-bientot">Bientôt</span>
+                </article>
+            </div>
+        </section>
+
+        <!-- Comment se joue une campagne, en 4 étapes -->
+        <section class="section-jeu reveler">
+            <h2>Comment ça marche</h2>
+            <div class="grille-etapes">
+                <article class="etape-carte">
+                    <span class="numero">1</span>
+                    <h3>Choisis les deux camps</h3>
+                    <p>Solo contre l'IA ou à deux sur le même écran. Aucun duel imposé : 12 factions, 144 affrontements possibles, miroirs compris, chacun avec son briefing « Et si… ? ».</p>
+                </article>
+                <article class="etape-carte">
+                    <span class="numero">2</span>
+                    <h3>Vise une planète</h3>
+                    <p>La grande carte hologramme place les 21 planètes à leurs vraies positions de la grille galactique. Zoome au pincement, au Ctrl + molette ou aux boutons.</p>
+                </article>
+                <article class="etape-carte">
+                    <span class="numero">3</span>
+                    <h3>Lance ta flotte</h3>
+                    <p>Choisis le héros qui mène la bataille, la tactique et la taille de la flotte. Elle met 1 à 3 tours à arriver selon la distance, visible sur la carte pendant le trajet.</p>
+                </article>
+                <article class="etape-carte">
+                    <span class="numero">4</span>
+                    <h3>Conquiers la galaxie</h3>
+                    <p>Batailles racontées en 5 phases, crédits gagnés à chaque planète tenue, héros blessés ou tombés au combat. Objectif : 16 planètes sur 21, capitale ennemie comprise.</p>
+                </article>
+            </div>
+        </section>
+
+        <!-- Les 12 factions jouables, chacune à sa couleur -->
+        <section class="section-jeu reveler">
+            <h2>Les 12 factions</h2>
+            <div class="grille-factions-apercu">
+                <span class="pastille-faction" style="--couleur-faction:#38bdf8">République galactique</span>
+                <span class="pastille-faction" style="--couleur-faction:#a78bfa">Séparatistes</span>
+                <span class="pastille-faction" style="--couleur-faction:#e10600">Empire galactique</span>
+                <span class="pastille-faction" style="--couleur-faction:#fb923c">Alliance rebelle</span>
+                <span class="pastille-faction" style="--couleur-faction:#4ade80">Nouvelle République</span>
+                <span class="pastille-faction" style="--couleur-faction:#ff2d78">Premier Ordre</span>
+                <span class="pastille-faction" style="--couleur-faction:#facc15">Résistance</span>
+                <span class="pastille-faction" style="--couleur-faction:#c7d2e0">Mandaloriens</span>
+                <span class="pastille-faction" style="--couleur-faction:#2dd4bf">Cartel des Hutts</span>
+                <span class="pastille-faction" style="--couleur-faction:#c1123f">Aube écarlate</span>
+                <span class="pastille-faction" style="--couleur-faction:#b45309">Syndicat Pyke</span>
+                <span class="pastille-faction" style="--couleur-faction:#7c3aed">Soleil Noir</span>
+            </div>
+            <p style="margin-top:1.2rem;color:var(--texte-doux)">69 héros des films, présents dans toutes les factions où ils ont vraiment servi : Palpatine guide l'Empire et, en secret, les Séparatistes ; Obi-Wan et Yoda veillent sur la Rébellion depuis l'exil ; Maul sert les Séparatistes, les Mandaloriens et l'Aube écarlate.</p>
+        </section>
+    </main>
+
+    <!-- Pied de page : codes Jedi/Sith + mention de fan -->
+    <footer class="pied-page pied">
+        <div class="pied-codes">
+            <p class="code-jedi"><strong>Jedi :</strong> « Il n'y a pas d'émotion, il y a la paix. »</p>
+            <p class="code-sith"><strong>Sith :</strong> « La paix est un mensonge, il n'y a que la passion. »</p>
+        </div>
+        <p>Projet de fan, non affilié à Lucasfilm ni à Disney.</p>
+    </footer>
+    <script src="../js/menu.js?v=1"></script>
+</body>
+</html>

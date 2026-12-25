@@ -1,0 +1,6 @@
+# Fichiers à ne jamais envoyer sur GitHub
+.env
+*.env
+.DS_Store
+Thumbs.db
+.vscode/

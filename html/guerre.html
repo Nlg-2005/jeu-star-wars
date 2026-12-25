@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Jeu de guerre galactique : choisis ta faction, mène tes flottes de planète en planète et conquiers la galaxie.">
+    <meta name="theme-color" content="#050505">
+    <title>Guerre Galactique — Jeu Star Wars</title>
+    <link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css?v=1">
+</head>
+<body>
+    <!-- Barre du haut : nom du site + menu (trois barres sur téléphone) -->
+    <header class="barre-haut">
+        <a class="marque" href="index.html">Jeu <span>Star Wars</span></a>
+        <nav class="menu" aria-label="Navigation principale">
+            <a href="index.html">Accueil</a>
+            <a href="guerre.html" aria-current="page">Guerre Galactique</a>
+            <a href="https://nlg-2005.github.io/archives-de-la-force/">Archives de la Force</a>
+        </nav>
+    </header>
+    <main class="conteneur-large page-guerre">
+        <!-- Présentation courte, puis le jeu en pleine largeur -->
+        <h1 class="titre-planete">⚔ Guerre Galactique</h1>
+        <p class="accroche-planete">12 factions, 69 héros, tous les duels possibles : choisis ton camp, celui d'en face, et conquiers 16 planètes sur 21, capitale ennemie comprise.</p>
+        <section id="guerre" class="guerre">
+            <h2 class="titre-guerre">Guerre Galactique</h2>
+            <div id="ecran-choix">
+                <div id="menu-modes" class="menu-modes-guerre">
+                    <p class="menu-modes-kicker">Nouvelle campagne</p>
+                    <h3>Comment veux-tu jouer ?</h3>
+                    <p class="intro-choix-guerre">Commandant, la galaxie est à prendre. Choisis d'abord ton mode de jeu : seul contre l'ordinateur, ou à deux sur le même écran. Tu choisiras ensuite les deux factions, sans duel imposé.</p>
+                    <div id="reprise-partie" class="reprise-partie" hidden></div>
+                    <div id="choix-mode" class="grille-modes-guerre" role="group" aria-label="Choisir le mode de jeu"></div>
+                    <p class="menu-modes-note">Dans les deux modes : 12 factions, tous les duels possibles, héros des films, flottes qui mettent 1 à 3 tours à arriver et briefing « Et si… ? » avant la guerre.</p>
+                </div>
+                <div id="etape-factions" hidden>
+                    <div class="barre-etape-guerre">
+                        <button type="button" id="bouton-retour-modes" class="bouton-guerre bouton-secondaire">← Retour au menu des modes</button>
+                        <p id="resume-mode" class="resume-mode-guerre" aria-live="polite"></p>
+                    </div>
+                    <h3>1. Faction du Joueur 1</h3>
+                    <div id="grille-factions" class="grille-factions-guerre"></div>
+                    <section id="section-faction-ennemie" class="etape-guerre" aria-labelledby="titre-faction-ennemie">
+                        <h3 id="titre-faction-ennemie">2. Choisis la faction ennemie (aucun duel imposé)</h3>
+                        <p id="note-miroir" class="note-miroir"></p>
+                        <div id="grille-factions-ennemie" class="grille-factions-guerre"></div>
+                    </section>
+                    <section id="section-etape-finale" class="etape-guerre" aria-label="Difficulté et lancement de la guerre">
+                        <div id="etape-difficulte">
+                            <h3>3. Difficulté</h3>
+                            <div id="choix-difficulte" class="rangee-boutons" role="group" aria-label="Difficulté"></div>
+                        </div>
+                        <button type="button" id="bouton-commencer" class="bouton-guerre bouton-grand" disabled>Commencer la guerre</button>
+                    </section>
+                </div>
+            </div>
+
+            <div id="ecran-regles" class="ecran-regles" hidden>
+                <div class="regles-entete">
+                    <p class="regles-kicker">Briefing de campagne</p>
+                    <h3>Règles de la Guerre Galactique</h3>
+                    <div id="briefing-campagne" class="briefing-campagne"></div>
+                </div>
+                <div class="regles-grille">
+                    <article class="regle-carte regle-objectif">
+                        <h4>🏆 Objectif</h4>
+                        <p>Conquiers <strong>16 planètes sur 21</strong>, dont la <strong>capitale ennemie ★</strong>. Un camp perd si sa capitale tombe, s'il ne tient plus aucune planète, si sa flotte est détruite ou si son moral tombe à zéro.</p>
+                    </article>
+                    <article class="regle-carte">
+                        <h4>👥 Solo, deux joueurs et duels libres</h4>
+                        <p><strong>Solo</strong> : tu affrontes l'IA, avec la difficulté choisie. <strong>À deux joueurs</strong> : même écran, chacun son tour et ses propres crédits, flotte, moral et héros, sans IA ni bonus de difficulté. À la fin de ton tour, un <strong>écran de passage</strong> cache la carte : passe l'écran, l'autre joueur clique quand il est prêt, et ses choix (cible, héros, tactique, déploiement) repartent à zéro.</p>
+                        <p>Tu choisis <strong>les deux factions</strong> parmi 12, dont les 4 syndicats du crime différenciés (Hutts, Aube écarlate, Pyke, Soleil Noir, avec moins de héros chacun) : Empire contre République, Empire contre Séparatistes, Rébellion contre Résistance… Même faction des deux côtés possible en <strong>duel miroir</strong> : le second camp prend une teinte plus claire et ses planètes de réserve. Chaque duel a son <strong>histoire alternative « Et si… ? »</strong> dans le briefing ci-dessus.</p>
+                        <p>Chaque camp démarre sur ses 3 planètes lore ; en cas de conflit (même capitale ou même planète), le second camp prend ses planètes de réserve lore, et sa capitale devient la première planète libre de sa liste.</p>
+                    </article>
+                    <article class="regle-carte">
+                        <h4>🗺️ Un tour de guerre</h4>
+                        <ol>
+                            <li>Clique une planète sur la grande carte : ce sont les vraies positions de la grille galactique, comme sur la carte d'Archives de la Force (Coruscant L-9, Mandalore O-7, Naboo O-17, Tatooine R-16, Hoth K-18, Endor H-16, Kashyyyk P-9). La molette normale fait défiler la page ; zoome avec Ctrl + molette, au pincement, au double-clic ou avec les boutons + / − / Recentrer, puis glisse la carte pour te déplacer une fois zoomé.</li>
+                            <li>Choisis le héros qui mène la bataille.</li>
+                            <li>Choisis une tactique et la taille de la flotte.</li>
+                            <li>Lance ta flotte, renforce une de tes planètes, ou tiens tes positions. La bataille n'aura lieu qu'à l'arrivée de la flotte, 1 à 3 tours plus tard selon la distance.</li>
+                            <li>Le bouton doré <strong>⏭ Fin du tour</strong> (en haut de l'écran de guerre et dans le panneau de commande) est disponible tout le temps pendant ton tour et termine ton tour sans attaquer : tu tiens tes positions. Pendant une bataille déjà lancée, il affiche « Bataille en cours… » et reste cliquable : ton clic est mis en file ou expliqué dans le journal, jamais bloqué. Attaquer termine ton tour automatiquement. Renforcer une garnison (15 crédits, une fois par tour) ne termine pas ton tour : clique ensuite « ⏭ Fin du tour » pour valider. À la fin de ton tour, tu reçois tes crédits, tes garnisons se renforcent et un événement peut arriver. En solo, l'IA contre-attaque ensuite ; à deux, l'écran de passage donne la main à l'autre joueur.</li>
+                        </ol>
+                    </article>
+                    <article class="regle-carte">
+                        <h4>▲ Trajet : 1, 2 ou 3 tours d'attente</h4>
+                        <p>Ta flotte part de ta planète la plus proche, et le <strong>temps d'attente dépend de la distance réelle sur la grille galactique</strong> : <strong>1 tour</strong> pour une voisine (Coruscant → Alderaan), <strong>2 tours</strong> à distance moyenne (Naboo → Tatooine), <strong>3 tours</strong> pour traverser la galaxie (Coruscant → Exegol ou Coruscant → Tatooine). Le panneau de la cible affiche la distance en cases, les tours d'attente et le tour d'arrivée avant de lancer.</p>
+                        <p>Les <strong>crédits sont payés au départ</strong>, le héros embarqué est <strong>indisponible pendant le voyage</strong>, et la flotte engagée ne peut pas repartir ailleurs. Elle reste <strong>visible sur la carte</strong> (▲ avec sa destination et son tour d'arrivée) et avance d'étape en étape à chaque tour. Tu peux lancer jusqu'à <strong>3 flottes en transit</strong> en même temps, et agir à tes tours suivants : renforcer, tenir, ou lancer une autre flotte.</p>
+                        <p><strong>Le risque des longs trajets</strong> : pendant l'attente, la garnison visée se renforce à chaque tour et l'adversaire peut réagir (renforcer, contre-attaquer, prendre des planètes). L'estimation affiche donc tes chances aujourd'hui <em>et</em> à l'arrivée. La bataille est résolue avec les forces du moment de l'arrivée, pas celles du départ. Même règle pour l'IA en solo et pour le Joueur 2 en duo.</p>
+                        <p>À l'arrivée viennent l'orbite, le combat spatial, le débarquement et le combat au sol. L'estimation de victoire tient compte de la garnison, du terrain, des héros, de la tactique, de la flotte, du moral et de la difficulté. Rien n'est automatique.</p>
+                    </article>
+                    <article class="regle-carte">
+                        <h4>🏳️ Retraite</h4>
+                        <p>Pendant le combat au sol, le bouton <strong>Ordonner la retraite</strong> peut sauver une partie de ta flotte, mais tu ne prends pas la planète et le moral baisse. Ton héros peut quand même y être blessé, rarement tué.</p>
+                    </article>
+                    <article class="regle-carte">
+                        <h4>⚡ Héros et pouvoirs</h4>
+                        <p>Tous tes héros sont disponibles <strong>dès le début de la campagne</strong> : c'est toi qui choisis lequel mène chaque bataille, et quand le déployer. Garde ton meilleur héros pour les planètes dures, ou envoie-le souvent au front : à toi de décider.</p>
+                        <p>Chaque héros a un <strong>pouvoir fidèle aux films</strong> (Étranglement de Force de Vador, « C'est un piège ! » d'Ackbar, Han tire en premier, Éclairs de Palpatine…). En bataille, il peut se déclencher : le journal de guerre l'annonce avec ⚡ et il change la puissance, les pertes ou le moral. Le héros défenseur ennemi peut aussi déclencher le sien.</p>
+                        <p>Certains héros servent dans plusieurs camps quand l'histoire le justifie : Palpatine guide l'Empire et, en secret comme Dark Sidious, les Séparatistes ; Obi-Wan et Yoda guident la Rébellion depuis l'exil.</p>
+                    </article>
+                    <article class="regle-carte">
+                        <h4>☠ Mort et blessures des héros</h4>
+                        <p>Un héros engagé au combat peut <strong>mourir définitivement</strong> : il est alors perdu pour toute la campagne, sa carte est barrée « tombé au combat » et le journal et l'historique l'annoncent. C'est rare après une victoire nette, plus probable après une défaite ou une déroute, et le défenseur d'une planète conquise est en danger.</p>
+                        <p>Plus souvent, il est <strong>blessé</strong> : indisponible <strong>1 ou 2 tours</strong> seulement, compte à rebours visible sur sa carte, puis il revient au front. Si tous tes héros sont morts ou blessés, tes officiers mènent la bataille sans héros en attendant.</p>
+                    </article>
+                    <article class="regle-carte regle-credits">
+                        <h4>◈ Crédits : comment se ravitailler</h4>
+                        <p>Les crédits sont ton argent de guerre. Tu pars avec le trésor de ta faction (50 à 95 crédits selon le camp, le Cartel des Hutts est le plus riche), et chaque planète que tu tiens rapporte des crédits <strong>à la fin de chaque tour</strong> : par exemple 3 planètes qui valent 18, 13 et 14 rapportent +45 crédits par tour. Le total est affiché dans la jauge « Crédits (+X/tour) ».</p>
+                        <ul>
+                            <li><strong>Conquérir</strong> est le meilleur ravitaillement : chaque nouvelle planète augmente ton revenu tous les tours suivants.</li>
+                            <li>Les planètes riches rapportent le plus : Coruscant 18, Corellia 14, Alderaan et Kamino 13, Mandalore, Geonosis et Bespin 12 crédits/tour.</li>
+                            <li><strong>Tenir ses positions</strong> rapporte aussi le revenu du tour, répare un peu la flotte et renforce les garnisons, mais l'ennemi peut contre-attaquer.</li>
+                            <li>Des événements peuvent aider ou nuire : des marchands peuvent apporter +20 crédits, un convoi intercepté peut en faire perdre 15.</li>
+                        </ul>
+                    </article>
+                    <article class="regle-carte">
+                        <h4>◈ Dépenser et tenir si tu es à sec</h4>
+                        <ul>
+                            <li>Petite flotte : 10 crédits · Flotte moyenne : 20 · Grande armada : 35.</li>
+                            <li>Tactique spéciale de faction : 5 à 15 crédits selon le camp. Les autres tactiques sont gratuites.</li>
+                            <li>Renforcer une garnison : 15 crédits.</li>
+                            <li>Si tu n'as plus assez de crédits, tiens tes positions un tour pour encaisser le revenu, vise une planète riche mais faible, ou pars avec une petite flotte et une tactique économe comme l'embuscade ou le blocus.</li>
+                        </ul>
+                    </article>
+                    <article class="regle-carte">
+                        <h4>♥ Moral et flotte</h4>
+                        <p>Les victoires et certains héros remontent le moral ; les défaites, retraites et pertes de planètes le font chuter. Un moral élevé rend tes armées plus efficaces.</p>
+                        <p>Ta flotte perd des vaisseaux au combat et se répare un peu à chaque fin de tour. Évite les grandes armadas inutiles : une victoire trop coûteuse peut préparer la défaite suivante.</p>
+                    </article>
+                    <article class="regle-carte">
+                        <h4>⚠ Contre-offensive et passage de tour</h4>
+                        <p>En solo, après ton action, l'IA peut lancer une flotte contre tes planètes les plus faibles, ou ta capitale si elle est affaiblie : elle mettra elle aussi 1 à 3 tours à arriver, ce qui te laisse le temps de renforcer la planète visée (le journal et la carte ▲ te préviennent). À deux joueurs, c'est l'autre humain qui décidera de sa riposte à son tour : regarde les garnisons, les héros défenseurs et les niveaux de menace avant de partir trop loin.</p>
+                        <p>Ta partie est sauvegardée automatiquement dans ce navigateur : tu pourras la reprendre après un rechargement.</p>
+                    </article>
+                </div>
+                <button type="button" id="bouton-a-la-guerre" class="bouton-guerre bouton-grand">À la guerre</button>
+                <button type="button" id="bouton-retour-choix" class="bouton-guerre bouton-secondaire">Retour au choix de faction</button>
+                <button type="button" id="bouton-retour-modes-regles" class="bouton-guerre bouton-secondaire">Retour au menu des modes</button>
+            </div>
+            <div id="ecran-guerre" hidden>
+                <div class="barre-actions-guerre">
+                    <button type="button" id="bouton-regles" class="bouton-guerre bouton-secondaire">📜 Règles</button>
+                    <button type="button" id="bouton-nouvelle-guerre" class="bouton-guerre bouton-secondaire">Nouvelle guerre</button>
+                    <button type="button" id="bouton-fin-tour-haut" class="bouton-guerre bouton-fin-tour">⏭ Fin du tour</button>
+                </div>
+                <div id="domination" class="domination-guerre"></div>
+                <div id="conseil-stratege" class="conseil-stratege" aria-live="polite"></div>
+                <div id="jauges" class="jauges-guerre"></div>
+                <div class="guerre-grille">
+                    <div class="colonne-carte-guerre">
+                        <div class="carte-guerre-cadre">
+                            <div id="carte-guerre" class="carte-guerre" aria-label="Carte de guerre, positions réelles de la grille galactique"></div>
+                            <div class="controles-zoom-guerre" role="group" aria-label="Zoom de la carte de guerre">
+                                <button type="button" id="zoom-guerre-plus" aria-label="Zoomer la carte">+</button>
+                                <button type="button" id="zoom-guerre-moins" aria-label="Dézoomer la carte">−</button>
+                                <button type="button" id="zoom-guerre-reset">Recentrer</button>
+                                <button type="button" id="zoom-guerre-plein">⛶ Plein écran</button>
+                            </div>
+                        </div>
+                        <p class="legende-guerre" id="legende-guerre">Clique une planète pour la viser.</p>
+                        <p class="aide-carte-guerre">Même carte que celle d'Archives de la Force : grille A–U / 1–21, planètes à leurs vraies positions (Coruscant L-9, Mandalore O-7, Tatooine R-16…). Molette normale : défilement de la page. Ctrl + molette, pincement, double-clic ou boutons + / − / Recentrer / Plein écran pour zoomer, glisser pour déplacer une fois zoomé.</p>
+                    </div>
+                    <div class="panneau-guerre">
+                        <div id="cible-info" class="cible-info">Choisis une planète sur la carte.</div>
+                        <h3>Héros qui mène la bataille</h3>
+                        <div id="choix-heros" class="grille-heros"></div>
+                        <h3>Tactique</h3>
+                        <div id="choix-tactique" class="rangee-boutons"></div>
+                        <h3>Déploiement</h3>
+                        <div id="choix-deploiement" class="rangee-boutons"></div>
+                        <button type="button" id="bouton-attaquer" class="bouton-guerre bouton-grand" disabled>Lancer l'offensive</button>
+                        <button type="button" id="bouton-retraite" class="bouton-guerre bouton-retraite" hidden>⚠ Ordonner la retraite</button>
+                        <button type="button" id="bouton-defendre" class="bouton-guerre bouton-secondaire" hidden>Renforcer la garnison (15 crédits)</button>
+                        <button type="button" id="bouton-passer" class="bouton-guerre bouton-grand bouton-fin-tour">⏭ Fin du tour</button>
+                        <p class="aide-fin-tour">⏭ <strong>Fin du tour</strong> : disponible tout le temps pendant ton tour, valide ton tour (après un renforcement, par exemple) et termine sans attaquer. Tu encaisses le revenu de tes planètes, tes flottes en transit avancent, puis l'IA contre-attaque en solo, ou l'écran passe au Joueur 2 en duo.</p>
+                    </div>
+                </div>
+                <section id="rapport-guerre" class="rapport-guerre" aria-label="Rapport de guerre">
+                    <h3>📜 Rapport de guerre — journal de bataille</h3>
+                    <div id="journal" class="journal-guerre" aria-live="polite"></div>
+                    <h3>Historique des batailles</h3>
+                    <div id="historique" class="historique-guerre"></div>
+                </section>
+                <button type="button" id="bouton-remonter-carte" class="bouton-remonter-carte" hidden>↑ Carte</button>
+                <div class="rangee-boutons">
+                    <button type="button" id="bouton-recommencer" class="bouton-guerre bouton-secondaire">Recommencer la campagne</button>
+                    <button type="button" id="bouton-changer" class="bouton-guerre bouton-secondaire">Changer de faction</button>
+                </div>
+            </div>
+            <div id="ecran-passage" class="ecran-passage" hidden></div>
+            <div id="ecran-fin" class="ecran-fin" hidden></div>
+            <div id="effet-ecran" class="effet-ecran" hidden></div>
+        </section>
+        <noscript><p>Active JavaScript pour mener la guerre.</p></noscript>
+    </main>
+    <footer class="pied-page pied">
+        <div class="pied-codes">
+            <p class="code-jedi"><strong>Jedi :</strong> « Il n'y a pas d'émotion, il y a la paix. »</p>
+            <p class="code-sith"><strong>Sith :</strong> « La paix est un mensonge, il n'y a que la passion. »</p>
+        </div>
+        <p>Projet de fan, non affilié à Lucasfilm ni à Disney.</p>
+    </footer>
+    <script src="../js/guerre.js?v=1"></script>
+    <script src="../js/menu.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,1768 @@
+/* JEU STAR WARS — style du site des jeux (DA Empire noir/rouge/gris acier, hologramme).
+   Base reprise d'Archives de la Force, puis passe dediee en bas de fichier. */
+/* ARCHIVES DE LA FORCE — style du site (couleurs, mise en page, animations).
+   Le HTML dit quoi afficher, ce CSS dit à quoi ça ressemble.
+   Une règle = un sélecteur (.carte) + des lignes « propriété: valeur; ».
+   Une règle plus bas écrase souvent celle du haut pour le même élément.
+
+   Mots bleus essentiels (propriétés dans VS Code) :
+   - flex = enfants en ligne/colonne ; grid = grille lignes + colonnes.
+   - position : relative = repère ; absolute = placé dans le parent ;
+     fixed = collé à l'écran ; sticky = collé quand on défile jusqu'à lui.
+   - margin = espace dehors ; padding = espace dedans.
+   - transform = déplacer/zoomer/tourner sans pousser les voisins.
+   - transition = changement en douceur ; animation + @keyframes =
+     mouvement automatique dont @keyframes décrit les étapes.
+   - @media = règles seulement si l'écran remplit la condition.
+   - var(--accent) = réutilise la variable --accent définie plus haut.
+   - z-index = qui passe devant (plus grand = plus devant).
+   - overflow: hidden = ce qui dépasse est coupé. */
+
+/* === SECTION 1 : les couleurs de base et le fond de page === */
+/* :root : les variables de couleurs du site, réutilisées partout avec var(--…). */
+:root {
+    --fond: #050505;
+    --fond-doux: #0b0b0d;
+    --surface: #111114;
+    --surface-survol: #1a1a1e;
+    --bordure: #2e3138;
+    --texte: #f4f4f5;
+    --texte-doux: #a1a1aa;
+    --accent: #e10600;
+    --accent-secondaire: #c7ccd4;
+    --accent-lueur: rgba(225, 6, 0, 0.28);
+    --rayon: 2px;
+}
+
+/* * vise tous les éléments : on remet margin et padding à zéro pour partir propre. */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+/* html = toute la page : scroll-behavior: smooth fait défiler en douceur quand on clique un
+   lien qui saute à une section. */
+html {
+    scroll-behavior: smooth;
+}
+
+/* body : fond noir quadrillé discret, texte clair, police de lecture. */
+body {
+    background-color: var(--fond);
+    background-image:
+        linear-gradient(rgba(199, 204, 212, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(199, 204, 212, 0.025) 1px, transparent 1px);
+    background-size: 44px 44px;
+    color: var(--texte);
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    line-height: 1.65;
+    transition: background-color 0.35s ease;
+}
+
+/* Titres h1/h2/h3 et logo (.marque) : police Orbitron (style futuriste) et lettres légèrement
+   espacées, partout sur le site. */
+h1, h2, h3, .marque {
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 1.2px;
+}
+
+/* Liens <a> par défaut : color: inherit = ils prennent la couleur du texte autour au lieu du
+   bleu souligné du navigateur. */
+a {
+    color: inherit;
+}
+
+/* Accessibilité clavier : quand on navigue avec Tab, :focus-visible dessine un contour clair
+   autour de l'élément choisi. */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--accent-secondaire);
+    outline-offset: 3px;
+}
+
+/* Texte invisible à l'œil mais lu par les lecteurs d'écran (accessibilité). */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* Lien d'évitement : visible seulement au clavier (touche Tab) */
+.lien-evitement {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 100;
+    background-color: var(--accent-secondaire);
+    color: var(--fond);
+    padding: 0.6rem 1rem;
+    border-radius: 4px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: top 0.2s ease;
+}
+
+.lien-evitement:focus {
+    top: 1rem;
+}
+
+/* Le conteneur centre le contenu : largeur max 1180px, margin: 0 auto = marges automatiques à
+   gauche/droite, donc centré. */
+.conteneur {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 6% 4rem;
+}
+
+/* Chaque grande section : de l'air en haut ; scroll-margin-top évite que le titre passe sous
+   la barre collée. */
+.section {
+    padding-top: 3.5rem;
+    scroll-margin-top: 5.5rem;
+}
+
+/* Titre de section : majuscules, souligné d'un trait rouge (border-bottom) avec de l'espace
+   dessous avant le contenu. */
+.section h2 {
+    font-size: 1.7rem;
+    color: var(--texte);
+    text-transform: uppercase;
+    padding-bottom: 0.8rem;
+    border-bottom: 2px solid var(--accent);
+    margin-bottom: 1.6rem;
+}
+
+/* Texte d'explication sous un titre : gris doux et largeur limitée pour rester facile à lire
+   (pas de lignes trop longues). */
+.texte-secondaire {
+    color: var(--texte-doux);
+    max-width: 760px;
+}
+
+/* Message « aucun résultat » quand une recherche ne trouve rien : cadre en pointillés centre.
+   Message « aucun résultat » quand une recherche ne trouve rien : cadre en pointillés centre. */
+.message-vide {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: var(--texte-doux);
+    border: 1px dashed var(--bordure);
+    border-radius: var(--rayon);
+    padding: 2.5rem 1.5rem;
+}
+
+.message-vide button {
+    margin-top: 1rem;
+}
+
+/* === SECTION 2 : barre du haut (logo + menu) et grand titre d'accueil === */
+/* Barre du haut sticky : elle reste collée en haut quand on défile ; flex met logo et menu en
+   ligne. */
+.barre-haut {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 6%;
+    background-color: rgba(5, 5, 5, 0.94);
+    border-top: 3px solid var(--accent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--bordure);
+}
+
+/* Logo/nom du site dans la barre du haut : gras, sans soulignement, sur une seule ligne
+   (white-space: nowrap = pas de retour à la ligne). */
+.marque {
+    color: var(--texte);
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 1.1rem;
+    white-space: nowrap;
+}
+
+.marque span {
+    color: var(--accent);
+    font-size: 0.82rem;
+}
+
+/* Menu de navigation : liens ranges en ligne avec flex. Chaque lien est petit, en majuscules
+   espacées, gris. */
+.menu {
+    display: flex;
+    gap: 1.8rem;
+}
+
+.menu a {
+    color: var(--texte-doux);
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+}
+
+.menu a:hover {
+    color: var(--accent-secondaire);
+}
+
+/* Hero : grand bloc d'accueil ; position relative = repère pour le fond étoilé placé dedans. */
+.hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    min-height: 68vh;
+    padding: 4.5rem 7%;
+    border-bottom: 1px solid var(--bordure);
+    background:
+        radial-gradient(circle at 80% 25%, rgba(225, 6, 0, 0.22), transparent 52%),
+        radial-gradient(circle at 18% 80%, rgba(199, 204, 212, 0.08), transparent 45%),
+        linear-gradient(180deg, #050505 0%, #0b0b0d 100%);
+}
+
+/* Fond étoilé : des points dessinés en CSS, sans image */
+.hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(circle, rgba(255, 255, 255, 0.9) 1px, transparent 1.6px),
+        radial-gradient(circle, rgba(225, 6, 0, 0.75) 1px, transparent 1.6px),
+        radial-gradient(circle, rgba(199, 204, 212, 0.7) 1.2px, transparent 1.8px);
+    background-size: 180px 180px, 260px 260px, 340px 340px;
+    background-position: 20px 30px, 90px 120px, 150px 60px;
+    opacity: 0.55;
+}
+
+/* Contenu du hero (étiquette, titre, texte, boutons) : position relative + z-index 1 = il
+   passe DEVANT le fond étoile. */
+.hero-contenu {
+    position: relative;
+    z-index: 1;
+    max-width: 840px;
+}
+
+/* Petite étiquette rouge au-dessus du grand titre : minuscule mais très espacée et en gras,
+   comme un surtitre. */
+.hero-etiquette {
+    color: var(--accent);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 2.2px;
+    margin-bottom: 1rem;
+}
+
+/* Grand titre d'accueil : clamp() le fait grandir avec l'écran entre 2rem et 3.2rem, en
+   majuscules. */
+.hero h1 {
+    font-size: clamp(2rem, 5.5vw, 3.2rem);
+    line-height: 1.18;
+    text-transform: uppercase;
+    margin-bottom: 1.4rem;
+}
+
+.hero h1 span {
+    color: var(--accent-secondaire);
+}
+
+/* Phrase d'accroche sous le titre : gris doux, largeur limitée ; les mots en <strong>
+   repassent en blanc pour ressortir. */
+.hero-texte {
+    color: var(--texte-doux);
+    font-size: 1.05rem;
+    max-width: 720px;
+    margin-bottom: 2.2rem;
+}
+
+.hero-texte strong {
+    color: var(--texte);
+}
+
+/* Rangée des deux boutons d'accueil : en ligne avec flex, ils passent à la ligne sur petit
+   écran (flex-wrap: wrap). */
+.hero-boutons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 2.6rem;
+}
+
+/* Boutons d'accueil (principal rouge / contour discret) : au survol, transform les soulève de
+   2px. */
+.bouton-principal, .bouton-contour {
+    display: inline-block;
+    padding: 0.9rem 1.9rem;
+    border-radius: 0;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    font-size: 0.84rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-decoration: none;
+    transition: filter 0.2s ease, transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+/* Bouton principal = plein rouge, texte blanc ; au survol il s'éclaircit (filter: brightness)
+   et se soulève de 2px. */
+.bouton-principal {
+    background-color: var(--accent);
+    color: #ffffff;
+}
+
+.bouton-principal:hover {
+    filter: brightness(1.12);
+    transform: translateY(-2px);
+}
+
+/* Bouton secondaire = fond transparent, simple contour gris ; au survol contour et texte
+   deviennent clairs, même soulèvement. */
+.bouton-contour {
+    background-color: transparent;
+    color: var(--texte);
+    border: 1px solid var(--bordure);
+}
+
+.bouton-contour:hover {
+    border-color: var(--accent-secondaire);
+    color: var(--accent-secondaire);
+    transform: translateY(-2px);
+}
+
+/* Chiffres clés de l'accueil (archives, personnages...) : liste sans puces (list-style: none)
+   en ligne. */
+.hero-chiffres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2.4rem;
+    list-style: none;
+}
+
+.hero-chiffres li {
+    display: flex;
+    flex-direction: column;
+}
+
+.hero-chiffres strong {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.7rem;
+    color: var(--accent-secondaire);
+    line-height: 1.1;
+}
+
+.hero-chiffres span {
+    color: var(--texte-doux);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+}
+
+
+/* === SECTION 6 : pied de page + réglages téléphone === */
+/* Pied de page : centré, petit texte gris, trait en haut ; codes Jedi/Sith lumineux au centre.
+   Pied de page : centré, petit texte gris, trait en haut ; codes Jedi/Sith lumineux au centre. */
+.pied-page {
+    text-align: center;
+    padding: 2.4rem 6%;
+    border-top: 1px solid var(--bordure);
+    color: var(--texte-doux);
+    font-size: 0.88rem;
+}
+
+.pied-codes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem 2.5rem;
+}
+
+.code-jedi {
+    color: #38bdf8;
+    text-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+}
+
+.code-sith {
+    color: #ff2a1f;
+    text-shadow: 0 0 12px rgba(225, 6, 0, 0.55);
+}
+
+.pied-note {
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+    opacity: 0.75;
+}
+
+/* @media téléphone (768px et moins) : menu sous le logo, titres plus petits, grilles en une
+   colonne. */
+@media (max-width: 768px) {
+    /* Dans ce @media téléphone : barre qui passe à la ligne, menu défilant, hero compact,
+       boutons pleine largeur, grilles une colonne. */
+    .barre-haut {
+        flex-wrap: wrap;
+    }
+
+    .menu {
+        gap: 1.1rem;
+        overflow-x: auto;
+        max-width: 100%;
+        padding-bottom: 0.2rem;
+    }
+
+    .hero {
+        min-height: auto;
+        padding: 3.2rem 6%;
+    }
+
+    .hero-boutons {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+    }
+
+    .hero-chiffres {
+        gap: 1.6rem;
+    }
+
+    .grille-deux {
+        grid-template-columns: 1fr;
+    }
+
+    .barre-outils {
+        top: 6.2rem;
+    }
+
+    .compteur {
+        margin-left: 0;
+    }
+
+    .grille-cartes {
+        grid-template-columns: 1fr;
+    }
+
+    .fiche-entete {
+        padding: 1.8rem 1.4rem;
+    }
+
+    .bloc-chapitre {
+        padding: 1.4rem;
+    }
+
+    .barre-ancres {
+        top: 6.2rem;
+    }
+
+    .navigation-fiche {
+        grid-template-columns: 1fr;
+    }
+
+    .bouton-nav.suivant {
+        text-align: left;
+        align-items: flex-start;
+    }
+}
+
+/* Accessibilité : si « moins d'animations » est demandé, on coupe les mouvements. */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    * {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+
+/* Page carte en version large : largeur jusqu'a 1480px, min() choisit la plus petite des deux
+   valeurs pour ne jamais dépasser l'écran. */
+.page-carte-large {
+    width: min(1480px, calc(100% - 2rem));
+}
+
+
+/* === PASSE FINALE : harmoniser toutes les pages === */
+/* Passe finale d'harmonisation, règles communes : texte sélectionné à la souris en rouge,
+   défilement doux, conteneur fluide. */
+::selection { background: #e10600; color: #fff; }
+html { scroll-behavior: smooth; }
+body { line-height: 1.65; }
+.conteneur { width: min(1180px, 100% - 2rem); margin-inline: auto; }
+.menu { display: flex; flex-wrap: wrap; gap: .35rem 1rem; }
+.menu a { padding: .35rem .55rem; border-bottom: 2px solid transparent; }
+.menu a:hover, .menu a[aria-current="page"] { border-bottom-color: #e10600; color: #fff; }
+.titre-planete, .titre-faction { letter-spacing: .04em; text-wrap: balance; }
+.accroche-planete { max-width: 72ch; }
+/* Suite harmonisation : barres d'outils en ligne flex, recherche assez large, curseur main sur
+   tout ce qui se clique. */
+.barre-outils, .outils-personnages { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; }
+.champ-recherche { min-width: min(340px, 100%); }
+.bouton-faction, .bouton-soldat, .filtre, button { cursor: pointer; }
+.grille-personnages { align-items: stretch; }
+.carte-personnage { height: 100%; text-align: left; }
+.carte-personnage span:last-child { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.fiche-hologramme, .section-planete, .detail-soldat { max-width: 100%; overflow-wrap: break-word; }
+.section-planete p, .fiche-hologramme p { max-width: 78ch; }
+.nav-fiche button { min-width: 170px; }
+img { max-width: 100%; height: auto; }
+footer, .pied-page { margin-top: auto; }
+/* Téléphone (720px ou moins) pour cette passe : conteneur presque plein écran, menu compact. */
+@media (max-width: 720px) {
+    .conteneur { width: calc(100% - 1.2rem); }
+    .menu { gap: .2rem .55rem; font-size: .92rem; }
+    .nav-fiche button { flex: 1 1 140px; min-width: 0; }
+    .grille-personnages { grid-template-columns: 1fr; }
+}
+
+/* Hologramme plein écran : fines lignes + balayage lumineux par-dessus toute la page, très
+   discret, sans gêner la lecture. */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    pointer-events: none;
+    background: repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0 1px, transparent 1px 4px);
+    mix-blend-mode: screen;
+    opacity: .55;
+}
+/* Bande de balayage hologramme sur toute la page : dégradé rouge translucide qui descend
+   lentement (balayage-page), sans gêner les clics. */
+body::after {
+    content: "";
+    position: fixed;
+    inset: -20% 0 auto 0;
+    height: 34vh;
+    z-index: 9999;
+    pointer-events: none;
+    background: linear-gradient(to bottom, transparent, rgba(225,6,0,.13), rgba(255,80,60,.22), transparent);
+    animation: balayage-page 7s linear infinite;
+}
+/* La bande descend de au-dessus de l'écran jusqu'en bas, en boucle. */
+@keyframes balayage-page {
+    from { transform: translateY(-35vh); }
+    to { transform: translateY(145vh); }
+}
+.hero-galaxie {
+    background:
+        radial-gradient(circle at 78% 18%, rgba(225,6,0,.38), transparent 34%),
+        radial-gradient(circle at 16% 82%, rgba(56,189,248,.16), transparent 30%),
+        linear-gradient(135deg, #020202, #160404 52%, #050505);
+}
+.hero-galaxie::before { opacity: .9; }
+.hero-galaxie::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 42%, rgba(0,0,0,.72) 100%);
+}
+/* Si la personne demande moins d'animations : la bande de balayage s'arrête. */
+@media (prefers-reduced-motion: reduce) {
+    body::after { animation: none; }
+}
+
+/* Hologramme attaché à la page : le body est le repère, les lignes ::before couvrent toute la
+   hauteur. */
+body { position: relative; }
+body::before {
+    position: absolute;
+    inset: 0;
+    min-height: 100%;
+    background: repeating-linear-gradient(to bottom, rgba(255,255,255,.035) 0 1px, transparent 1px 5px);
+    opacity: .7;
+}
+body::after {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 420px;
+    background: linear-gradient(to bottom, transparent, rgba(225,6,0,.16), rgba(255,90,70,.28), transparent);
+    animation: balayage-document 16s linear infinite;
+}
+/* La bande hologramme descend le long de toute la page. */
+@keyframes balayage-document {
+    from { transform: translateY(-440px); }
+    to { transform: translateY(600vh); }
+}
+
+/* Renfort de l'effet hologramme : scintillement léger des titres et des cartes, comme une
+   projection un peu instable. */
+/* Renfort hologramme : lignes rouges et bleues qui défilent et scintillent par à-coups. */
+body::before {
+    background:
+        repeating-linear-gradient(to bottom, rgba(255,70,50,.10) 0 1px, transparent 1px 3px, rgba(120,200,255,.05) 3px 4px, transparent 4px 7px);
+    opacity: .9;
+    animation: hologramme-lignes 1.4s linear infinite, hologramme-scintille-page 4.6s steps(1,end) infinite;
+}
+/* Les lignes hologramme défilent vers le bas, en boucle. */
+@keyframes hologramme-lignes {
+    from { background-position: 0 0; }
+    to { background-position: 0 28px; }
+}
+/* Scintillement de la page : opacity qui chute par a-coups irréguliers. */
+@keyframes hologramme-scintille-page {
+    0%, 100% { opacity: .9; }
+    7% { opacity: .45; }
+    9% { opacity: .95; }
+    38% { opacity: .65; }
+    40% { opacity: .9; }
+    71% { opacity: .5; }
+    73% { opacity: .92; }
+}
+body::after {
+    background: linear-gradient(to bottom, transparent, rgba(225,6,0,.22), rgba(255,120,100,.42), rgba(140,220,255,.18), transparent);
+    filter: blur(1px);
+}
+/* Aberration hologramme sur les titres : ombres rouge a gauche et bleue à droite (text-shadow)
+   + lueur rouge, comme une projection décalée. */
+h1, h2, .marque, .titre-planete, .titre-faction {
+    text-shadow: 1px 0 rgba(255,40,30,.55), -1px 0 rgba(80,200,255,.45), 0 0 18px rgba(225,6,0,.35);
+}
+.carte-personnage, .carte-archive, .fiche-hologramme, .section-planete {
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.04), 0 0 24px rgba(225,6,0,.10);
+}
+/* Moins d'animations demande : les lignes hologramme cessent de bouger. */
+@media (prefers-reduced-motion: reduce) {
+    body::before { animation: none; }
+}
+
+/* Dernier réglage hologramme : bande supprimée pour garder la lecture nette, lignes adoucies
+   en rouge/bleu très pâles. */
+body::after { display: none; animation: none; }
+body::before {
+    background:
+        repeating-linear-gradient(to bottom, rgba(255,80,60,.055) 0 1px, transparent 1px 4px, rgba(120,200,255,.035) 4px 5px, transparent 5px 9px),
+        radial-gradient(ellipse at 50% 0%, rgba(225,6,0,.10), transparent 55%);
+    opacity: .75;
+}
+
+/* === TÉLÉPHONE : derniers réglages petits écrans === */
+/* Téléphone : rien ne dépasse sur les côtés (overflow-x: hidden), boutons assez hauts pour le
+   doigt (42px). */
+@media (max-width: 720px) {
+    body { overflow-x: hidden; font-size: 16px; }
+    .menu a, .bouton-faction, .bouton-soldat { min-height: 42px; display: inline-flex; align-items: center; }
+    .champ-recherche, select, input { width: 100%; font-size: 16px; }
+    .grille-archives, .grille-personnages { grid-template-columns: 1fr; }
+    .carte-galaxie, svg { max-width: 100%; }
+    h1 { font-size: clamp(1.7rem, 9vw, 2.6rem); }
+}
+
+/* Bouton menu trois barres : caché sur ordinateur, affiché en téléphone ; il se transforme en
+   croix. */
+.bouton-menu-mobile { display: none; }
+/* Téléphone : le bouton trois barres apparaît et le menu devient déroulant en colonne. */
+@media (max-width: 720px) {
+    .bouton-menu-mobile {
+        display: inline-flex; flex-direction: column; gap: 5px;
+        background: transparent; border: 1px solid #2e3138; border-radius: 4px;
+        padding: 10px; cursor: pointer; margin-left: auto;
+    }
+    .bouton-menu-mobile span { display: block; width: 22px; height: 2px; background: #f4f4f5; transition: transform .25s, opacity .25s; }
+    .bouton-menu-mobile.menu-ouvert span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .bouton-menu-mobile.menu-ouvert span:nth-child(2) { opacity: 0; }
+    .bouton-menu-mobile.menu-ouvert span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+    .menu { display: none; width: 100%; flex-direction: column; align-items: stretch; }
+    .menu.menu-ouvert { display: flex; }
+    .menu a { padding: 12px 4px; border-top: 1px solid #2e3138; }
+}
+
+/* Téléphone : la barre d'outils ne reste pas collée, elle bloquait la lecture */
+@media (max-width: 720px) {
+    .barre-outils, .barre-ancres { position: static; }
+}
+
+/* Carte tactile : touch-action: none laisse le doigt déplacer/zoomer la carte sans faire
+   défiler la page, curseur main ouverte. */
+#carte-galaxie { touch-action: none; cursor: grab; }
+#zoom-plus, #zoom-moins { min-width: 52px; min-height: 52px; font-size: 1.6rem; }
+#zoom-reset { min-height: 52px; padding: 0 1rem; }
+
+/* Écran moyen/petit : barre d'outils et barre d'ancres ne restent plus collées (position:
+   static !important force le réglage). */
+@media (max-width: 900px) {
+    .barre-outils, .barre-ancres { position: static !important; top: auto !important; }
+}
+
+/* La flèche « retour en haut » : position: fixed, donc toujours visible en bas à droite
+   pendant qu'on fait défiler la page. */
+.fleche-haut {
+    position: fixed; right: 1rem; bottom: 1rem; z-index: 80;
+    width: 52px; height: 52px; border-radius: 50%;
+    background: #e10600; color: #fff; border: none;
+    font-size: 1.5rem; cursor: pointer;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+    box-shadow: 0 4px 16px rgba(0,0,0,.5);
+}
+/* Flèche retour en haut visible : opacity 1 et clics réactivés ; sans .visible elle est
+   transparente et inactive. */
+.fleche-haut.visible { opacity: 1; pointer-events: auto; }
+
+/* Bande hologramme : seulement sur la carte, en douceur */
+.carte-gauche::before {
+    height: 60px;
+    top: -60px;
+    background: linear-gradient(180deg, transparent, rgba(255, 42, 31, 0.05), rgba(255, 42, 31, 0.12), transparent);
+    animation-duration: 9s;
+}
+/* Dernier adoucissement hologramme : lignes sur les images sans animation, et bande de page
+   supprimée. */
+.cadre-image-faction::before {
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,0.07) 0 1px, transparent 1px 4px);
+    background-size: 100% 100%;
+    background-position: 0 0;
+    animation: none;
+}
+/* Bande hologramme de page définitivement cachée ici (display: none) : seuls les effets sur
+   carte/images restent. */
+body::after { display: none; animation: none; }
+
+/* === ONGLET JEU : ancien jeu Guerre Galactique (archivé) === */
+/* Ancien onglet Jeu (archivé, le jeu a déménagé) : grille des cartes de jeux, chaque carte
+   sombre bordée, titre sans marge haute. */
+.jeux-cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin: 24px 0 36px; }
+.jeu-carte { border: 1px solid #2e3138; border-radius: 6px; padding: 20px; background: #0b0b0d; }
+.jeu-carte h2 { margin-top: 0; }
+.jeu-actif { border-color: rgba(225,6,0,.55); box-shadow: 0 0 24px rgba(225,6,0,.14); }
+.jeu-bientot { opacity: .75; }
+.badge-bientot { display: inline-block; border: 1px solid #facc15; color: #facc15; border-radius: 999px; padding: 4px 14px; font-weight: 700; }
+/* Boutons du jeu archivé : bouton principal rouge plein, lueur au survol sauf si désactivé
+   (:not(:disabled)). */
+.bouton-guerre { display: inline-block; background: #e10600; color: #fff; border: 1px solid #ff5040; border-radius: 4px; padding: 12px 22px; font-weight: 700; cursor: pointer; text-decoration: none; font-size: 1rem; min-height: 48px; }
+.bouton-guerre:hover:not(:disabled) { box-shadow: 0 0 18px rgba(225,6,0,.55); }
+.bouton-guerre:disabled { opacity: .4; cursor: not-allowed; }
+.bouton-grand { width: 100%; margin: 14px 0; font-size: 1.1rem; }
+.bouton-secondaire { background: #141416; border-color: #2e3138; color: #f4f4f5; margin: 6px 6px 6px 0; }
+.titre-guerre { font-family: Orbitron, sans-serif; letter-spacing: .04em; }
+/* Choix de faction du jeu : grille de cartes cliquables en colonne, trait coloré de la faction
+   en haut, nom coloré, forces en gris. */
+.grille-factions-guerre { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin: 14px 0 22px; }
+.carte-faction-guerre { text-align: left; background: #0b0b0d; color: #f4f4f5; border: 1px solid #2e3138; border-top: 4px solid var(--couleur-faction, #e10600); border-radius: 6px; padding: 16px; cursor: pointer; display: flex; flex-direction: column; gap: 7px; font-size: .95rem; }
+.carte-faction-guerre strong { font-size: 1.1rem; color: var(--couleur-faction, #fff); }
+.carte-faction-guerre .forces { color: #a1a1aa; font-size: .85rem; }
+.carte-faction-guerre:hover { border-color: var(--couleur-faction, #e10600); }
+.carte-faction-guerre.choisie { box-shadow: 0 0 0 2px var(--couleur-faction, #e10600), 0 0 22px rgba(225,6,0,.25); }
+/* Rangée de boutons d'options en ligne avec retour à la ligne ; chaque bouton-choix est une
+   pilule sombre, .choisi passe en rouge plein. */
+.rangee-boutons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.bouton-choix { background: #141416; color: #f4f4f5; border: 1px solid #2e3138; border-radius: 999px; padding: 10px 18px; cursor: pointer; font-weight: 600; min-height: 44px; }
+.bouton-choix.choisi { background: #e10600; border-color: #ff5040; color: #fff; }
+/* Jauges de la partie (tours, crédits, forces...) : cadre sombre en ligne flex, éléments
+   espacés. */
+.jauges-guerre { display: flex; flex-wrap: wrap; gap: 10px 22px; border: 1px solid #2e3138; border-radius: 6px; padding: 14px 18px; margin: 16px 0; background: #0b0b0d; }
+/* Écran de partie : grille carte large (1.4 part) + panneau (1 part). */
+.guerre-grille { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
+.carte-guerre { position: relative; height: 520px; border: 1px solid rgba(225,6,0,.45); border-radius: 6px; overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, rgba(225,6,0,.16), transparent 58%), radial-gradient(circle at 20% 20%, rgba(255,255,255,.14) 0 1px, transparent 2px), radial-gradient(circle at 80% 70%, rgba(255,255,255,.12) 0 1px, transparent 2px), #050505;
+  background-size: auto, 90px 90px, 130px 130px, auto; }
+/* Planète cliquable du jeu : placée en absolute au centre de ses coordonnées (translate
+   -50%,-50%). */
+.planete-guerre { position: absolute; transform: translate(-50%, -50%); background: transparent; border: 0; color: #f4f4f5; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px; min-width: 64px; }
+.point-planete { width: 22px; height: 22px; border-radius: 50%; background: var(--couleur-planete, #71717a); box-shadow: 0 0 14px var(--couleur-planete, #71717a); border: 2px solid rgba(255,255,255,.7); }
+.nom-planete { font-weight: 700; font-size: .82rem; text-shadow: 0 1px 4px #000; }
+.garnison-planete { font-size: .72rem; color: #d4d4d8; background: rgba(0,0,0,.65); border-radius: 999px; padding: 0 7px; }
+.planete-guerre.ciblee .point-planete { outline: 3px solid #facc15; outline-offset: 2px; animation: cible-pulse 1s ease-in-out infinite alternate; }
+/* Cible qui pulse : le point de la planète zoome légèrement en boucle. */
+@keyframes cible-pulse { from { transform: scale(1); } to { transform: scale(1.25); } }
+/* Flèche d'attaque entre planètes : barre colorée qui se dévoile de gauche à droite (clip-path
+   inset animé dans fleche-file) puis s'efface. */
+.fleche-attaque { position: absolute; height: 5px; transform-origin: 0 50%; border-radius: 3px; pointer-events: none; animation: fleche-file 2.4s ease-out forwards; z-index: 3; }
+/* Fleche d'attaque : elle se dévoile de gauche à droite puis s'efface. */
+@keyframes fleche-file { 0% { opacity: 0; clip-path: inset(0 100% 0 0); } 35% { opacity: 1; } 70% { clip-path: inset(0 0 0 0); opacity: 1; } 100% { opacity: 0; } }
+/* Explosion du jeu : disque en dégradé blanc/jaune/rouge qui grandit en s'effaçant (explosion-
+   boum). */
+.explosion { position: absolute; width: 16px; height: 16px; border-radius: 50%; pointer-events: none; z-index: 4;
+  background: radial-gradient(circle, #fff 0, #facc15 35%, #e10600 65%, transparent 72%); animation: explosion-boum 1.1s ease-out forwards; }
+/* Explosion du jeu : disque qui grandit fort en s'effaçant. */
+@keyframes explosion-boum { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+/* Légende du jeu : texte gris, pastilles rondes colorées (vert joueur, rouge ennemi, gris
+   neutre) avant les libellés. */
+.legende-guerre { color: #a1a1aa; font-size: .9rem; }
+.pastille { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin: 0 4px 0 12px; }
+.pastille-joueur { background: #4ade80; } .pastille-ennemi { background: #e10600; } .pastille-neutre { background: #71717a; }
+/* Panneau latéral du jeu : cadre sombre ; info de la cible en encadré à barre jaune. */
+.panneau-guerre { border: 1px solid #2e3138; border-radius: 6px; padding: 16px; background: #0b0b0d; }
+.cible-info { border-left: 4px solid #facc15; padding: 8px 12px; background: #141416; margin-bottom: 12px; }
+.journal-guerre { border: 1px solid #2e3138; border-radius: 6px; background: #08080a; padding: 16px 20px; height: 300px; overflow-y: auto; margin-bottom: 16px; }
+.journal-guerre p { margin: 0 0 10px; line-height: 1.55; animation: journal-entre .5s ease-out; }
+/* Ligne de journal : elle entre en fondu en montant de 6px. */
+@keyframes journal-entre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.journal-titre { font-family: Orbitron, sans-serif; color: #facc15; margin-top: 16px !important; }
+.journal-victoire { color: #4ade80; font-weight: 700; }
+.journal-defaite { color: #ff5040; font-weight: 700; }
+.journal-evenement { color: #38bdf8; font-style: italic; }
+/* Écran de fin de partie : centré, cadre doré lumineux si victoire, rouge si défaite, grand
+   titre Orbitron. */
+.ecran-fin { border-radius: 6px; padding: 28px; text-align: center; margin: 22px 0; }
+.fin-victoire { border: 2px solid #facc15; box-shadow: 0 0 40px rgba(250,204,21,.35); background: #141005; }
+.fin-defaite { border: 2px solid #e10600; box-shadow: 0 0 40px rgba(225,6,0,.4); background: #160404; }
+.ecran-fin h3 { font-family: Orbitron, sans-serif; font-size: 1.7rem; margin-top: 0; }
+.effet-ecran { position: fixed; inset: 0; pointer-events: none; z-index: 9999; animation: effet-flash 1.6s ease-out forwards; }
+.effet-victoire { background: radial-gradient(ellipse at center, transparent 40%, rgba(250,204,21,.4) 100%); }
+.effet-defaite { background: radial-gradient(ellipse at center, transparent 35%, rgba(225,6,0,.5) 100%); }
+/* Flash de fin de partie : invisible, visible au quart, puis invisible. */
+@keyframes effet-flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+.confetti { position: fixed; top: -16px; width: 9px; height: 14px; z-index: 9999; pointer-events: none; animation: confetti-tombe 3.4s linear forwards; }
+/* Confetti : il tombe du haut en tournant deux tours. */
+@keyframes confetti-tombe { to { transform: translateY(105vh) rotate(720deg); opacity: .7; } }
+/* Téléphone pour le jeu v1 : carte au-dessus du panneau (une colonne), carte plus basse, noms
+   et planètes réduits, journal plus court. */
+@media (max-width: 820px) {
+  .guerre-grille { grid-template-columns: 1fr; }
+  .carte-guerre { height: 440px; }
+  .nom-planete { font-size: .72rem; }
+  .planete-guerre { min-width: 52px; padding: 4px; }
+  .journal-guerre { height: 260px; }
+}
+
+/* Jeu archivé, version 2 : couleurs par camp, héros, trajets de flottes. */
+/* Couleurs des camps du jeu : variables --couleur-joueur (rouge) et --couleur-ennemi (bleu)
+   réutilisées partout ensuite. */
+:root { --couleur-joueur: #e10600; --couleur-ennemi: #38bdf8; }
+.pastille-camp { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; box-shadow: 0 0 8px currentColor; vertical-align: -1px; }
+.carte-faction-guerre { background: linear-gradient(160deg, #0b0b0d 55%, color-mix(in srgb, var(--couleur-faction) 14%, #0b0b0d)); }
+.carte-faction-guerre.choisie { box-shadow: 0 0 0 2px var(--couleur-faction), 0 0 26px color-mix(in srgb, var(--couleur-faction) 45%, transparent); }
+.jauges-guerre { box-shadow: inset 0 0 24px rgba(0,0,0,.6); }
+/* Carte v2 plus haute, fond étoile en plusieurs couches de points (background-size différents
+   = étoiles à différentes distances). */
+.carte-guerre { height: 560px;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255,255,255,.05), transparent 55%),
+    radial-gradient(circle at 12% 18%, rgba(255,255,255,.5) 0 1px, transparent 2px),
+    radial-gradient(circle at 72% 8%, rgba(255,255,255,.45) 0 1px, transparent 2px),
+    radial-gradient(circle at 88% 66%, rgba(255,255,255,.4) 0 1px, transparent 2px),
+    radial-gradient(circle at 30% 88%, rgba(255,255,255,.4) 0 1px, transparent 2px),
+    radial-gradient(circle at 20% 20%, rgba(255,255,255,.14) 0 1px, transparent 2px),
+    radial-gradient(circle at 80% 70%, rgba(255,255,255,.12) 0 1px, transparent 2px),
+    radial-gradient(circle at 55% 55%, rgba(255,255,255,.1) 0 1px, transparent 2px),
+    #040406;
+  background-size: auto, 170px 170px, 230px 230px, 190px 190px, 260px 260px, 90px 90px, 130px 130px, 70px 70px, auto; }
+.routes-guerre { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.route-guerre { stroke: rgba(244,244,245,.14); stroke-width: .28; stroke-dasharray: 1.4 1.1; animation: route-defile 1.6s linear infinite; }
+.route-guerre.route-camp { stroke-width: .45; opacity: .75; }
+/* Routes : les pointillés avancent le long du trait, en boucle. */
+@keyframes route-defile { to { stroke-dashoffset: -2.5; } }
+/* Planètes v2 : passees devant les routes (z-index), point en dégradé sphérique (clair en haut
+   à gauche, sombre en bas). */
+.planete-guerre { z-index: 2; min-width: 58px; }
+.point-planete { width: 20px; height: 20px; background: radial-gradient(circle at 35% 32%, #ffffffcc, var(--couleur-planete, #71717a) 45%, #000 130%); box-shadow: 0 0 16px var(--couleur-planete, #71717a), 0 0 4px var(--couleur-planete, #71717a); }
+.planete-guerre:hover .point-planete, .planete-guerre:focus-visible .point-planete { transform: scale(1.25); }
+.nom-planete { color: #fff; background: color-mix(in srgb, var(--couleur-planete, #71717a) 42%, rgba(0,0,0,.78)); border: 1px solid color-mix(in srgb, var(--couleur-planete, #71717a) 65%, transparent); border-radius: 3px; padding: 0 5px; line-height: 1.35; white-space: nowrap; }
+.proprietaire-neutre .nom-planete { background: rgba(0,0,0,.72); border-color: rgba(255,255,255,.16); color: #d4d4d8; }
+.garnison-planete { border: 1px solid rgba(255,255,255,.14); }
+/* Trajet d'une flotte : barre colorée orientée entre deux planètes (transform-origin à gauche
+   = pivot de rotation). */
+.route-trajet { position: absolute; height: 4px; transform-origin: 0 50%; border-radius: 3px; pointer-events: none; z-index: 3; opacity: .9; box-shadow: 0 0 10px rgba(255,255,255,.25); }
+.vaisseau-trajet { position: absolute; z-index: 5; pointer-events: none; font-size: 17px; line-height: 1; filter: drop-shadow(0 0 6px currentColor); }
+/* Pastilles de légende espacées, sauf la première sans marge à gauche (:first-child). */
+.legende-guerre .pastille { margin: 0 5px 0 14px; }
+.legende-guerre .pastille:first-child { margin-left: 0; }
+/* Héros du jeu : grille une colonne de cartes cliquables, barre colorée à gauche, nom coloré,
+   forces grises. */
+.grille-heros { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 8px 0 14px; }
+.carte-heros { text-align: left; background: #101013; color: #f4f4f5; border: 1px solid #2e3138; border-left: 5px solid var(--couleur-faction, #e10600); border-radius: 5px; padding: 10px 13px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; font-size: .92rem; min-height: 48px; }
+.carte-heros strong { color: var(--couleur-faction, #fff); }
+.carte-heros .forces { color: #a1a1aa; font-size: .82rem; }
+.carte-heros:hover:not(:disabled) { border-color: var(--couleur-faction, #e10600); }
+.carte-heros.choisi { box-shadow: 0 0 0 2px var(--couleur-faction, #e10600), 0 0 18px color-mix(in srgb, var(--couleur-faction) 40%, transparent); background: color-mix(in srgb, var(--couleur-faction) 10%, #101013); }
+.carte-heros.blesse { opacity: .45; cursor: not-allowed; }
+/* Bouton retraite : fond brun, bordure et texte jaunes, lueur qui pulse (retraite-pulse) pour
+   attirer l'œil. */
+.bouton-retraite { width: 100%; margin: 6px 0; background: #3a2a00; border-color: #facc15; color: #fde68a; animation: retraite-pulse 1s ease-in-out infinite alternate; }
+/* Bouton retraite : sa lueur jaune pulse pour attirer l'œil. */
+@keyframes retraite-pulse { from { box-shadow: 0 0 4px rgba(250,204,21,.25); } to { box-shadow: 0 0 20px rgba(250,204,21,.65); } }
+#bouton-attaquer:hover:not(:disabled) { filter: brightness(1.12); box-shadow: 0 0 20px var(--couleur-joueur); }
+/* Téléphone v2 : carte, planètes, noms, garnisons, vaisseaux et cartes héros réduits pour
+   tenir sur petit écran. */
+@media (max-width: 820px) {
+  .carte-guerre { height: 500px; }
+  .planete-guerre { min-width: 44px; padding: 3px; }
+  .point-planete { width: 16px; height: 16px; }
+  .nom-planete { font-size: .64rem; padding: 0 3px; }
+  .garnison-planete { font-size: .62rem; }
+  .vaisseau-trajet { font-size: 14px; }
+  .carte-heros { padding: 9px 11px; }
+}
+
+/* Jeu archivé, version 3 : planètes détaillées, domination, historique. */
+/* Barre de domination : cadre avec titre espacé aux deux bouts (deuxième span en gris). */
+.domination-guerre { border: 1px solid #2e3138; border-radius: 6px; background: #0b0b0d; padding: 12px 16px; margin: 16px 0 0; }
+.domination-titre { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-weight: 700; font-size: .92rem; margin-bottom: 8px; }
+.domination-titre span:nth-child(2) { color: #a1a1aa; font-weight: 600; }
+.domination-barre { display: flex; height: 18px; border-radius: 999px; overflow: hidden; border: 1px solid rgba(255,255,255,.18); background: #27272a; }
+.domination-barre > span { display: block; height: 100%; transition: width .8s ease; }
+.domination-neutre { background: repeating-linear-gradient(45deg, #3f3f46 0 8px, #2c2c31 8px 16px); }
+.domination-joueur, .domination-ennemi { box-shadow: inset 0 0 12px rgba(255,255,255,.35); }
+.historique-guerre { border: 1px solid #2e3138; border-radius: 6px; background: #08080a; padding: 14px 18px; max-height: 220px; overflow-y: auto; margin-bottom: 16px; }
+.historique-guerre p { margin: 0 0 8px; line-height: 1.5; font-size: .94rem; }
+
+/* Fond galaxie : nebuleuses + etoiles */
+.carte-guerre { height: 600px;
+  background:
+    radial-gradient(ellipse 46% 34% at 22% 24%, rgba(124,77,189,.30), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 80% 18%, rgba(56,189,248,.20), transparent 70%),
+    radial-gradient(ellipse 44% 36% at 72% 84%, rgba(225,6,0,.20), transparent 70%),
+    radial-gradient(ellipse 36% 28% at 30% 78%, rgba(251,146,60,.14), transparent 70%),
+    radial-gradient(circle at 50% 45%, rgba(255,255,255,.06), transparent 55%),
+    radial-gradient(circle at 12% 18%, rgba(255,255,255,.65) 0 1px, transparent 2px),
+    radial-gradient(circle at 72% 8%, rgba(255,255,255,.55) 0 1px, transparent 2px),
+    radial-gradient(circle at 88% 66%, rgba(255,255,255,.5) 0 1px, transparent 2px),
+    radial-gradient(circle at 30% 88%, rgba(255,255,255,.5) 0 1px, transparent 2px),
+    radial-gradient(circle at 20% 20%, rgba(255,255,255,.18) 0 1px, transparent 2px),
+    radial-gradient(circle at 80% 70%, rgba(255,255,255,.15) 0 1px, transparent 2px),
+    radial-gradient(circle at 55% 55%, rgba(255,255,255,.13) 0 1px, transparent 2px),
+    #030308;
+  background-size: auto, auto, auto, auto, auto, 170px 170px, 230px 230px, 190px 190px, 260px 260px, 90px 90px, 130px 130px, 70px 70px, auto; }
+/* Routes du camp renforcées : plus épaisses, opaques, avec lueur de leur couleur. */
+.route-guerre.route-camp { stroke-width: .6; opacity: .95; filter: drop-shadow(0 0 3px currentColor); }
+
+/* Spheres planetaires lore + anneau du camp */
+.planete-guerre { min-width: 62px; }
+.planete-guerre:hover, .planete-guerre:focus-visible { z-index: 12; }
+.sphere-planete { position: relative; display: grid; place-items: center; width: calc(var(--taille-planete, 24px) + 14px); height: calc(var(--taille-planete, 24px) + 14px); }
+.point-planete { width: var(--taille-planete, 24px); height: var(--taille-planete, 24px); border: 1px solid rgba(255,255,255,.55);
+  background: radial-gradient(circle at 32% 27%, var(--planete-clair, #fff) 0%, var(--planete-base, #71717a) 46%, var(--planete-sombre, #111) 80%, #000 108%);
+  box-shadow: inset -7px -5px 12px rgba(0,0,0,.78), inset 3px 3px 7px rgba(255,255,255,.4),
+    0 0 18px var(--couleur-planete, #71717a), 0 6px 14px rgba(0,0,0,.75);
+  transition: transform .22s ease; }
+.anneau-camp { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--couleur-planete, #71717a);
+  opacity: .85; box-shadow: 0 0 14px var(--couleur-planete, #71717a), inset 0 0 10px var(--couleur-planete, #71717a);
+  transform: rotateX(62deg); pointer-events: none; }
+.proprietaire-neutre .anneau-camp { opacity: .35; border-style: dashed; box-shadow: none; }
+.planete-guerre:hover .point-planete, .planete-guerre:focus-visible .point-planete { transform: scale(1.32); }
+.planete-guerre:hover .anneau-camp { opacity: 1; }
+.planete-guerre.ciblee .anneau-camp { border-color: #facc15; box-shadow: 0 0 20px #facc15, inset 0 0 12px #facc15; animation: anneau-pulse 1s ease-in-out infinite alternate; }
+.planete-guerre.ciblee .point-planete { outline: 3px solid #facc15; outline-offset: 3px; animation: cible-pulse 1s ease-in-out infinite alternate; }
+/* Anneau de camp : il pulse en gardant son inclinaison 3D (rotateX). */
+@keyframes anneau-pulse { from { transform: rotateX(62deg) scale(1); } to { transform: rotateX(62deg) scale(1.14); } }
+/* Marqueurs de planète : couronne dorée au-dessus de la capitale qui brille (couronne-brille),
+   badge héros en pilule sombre à droite. */
+.couronne-capitale { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); color: #facc15; font-size: 17px; line-height: 1;
+  text-shadow: 0 0 10px #facc15, 0 0 3px #fff; animation: couronne-brille 1.8s ease-in-out infinite alternate; pointer-events: none; }
+/* Couronne de capitale : luminosité qui monte et descend. */
+@keyframes couronne-brille { from { filter: brightness(.85); } to { filter: brightness(1.35); } }
+.badge-heros { position: absolute; right: -16px; top: -6px; background: rgba(0,0,0,.82); color: #fff;
+  border: 1px solid var(--couleur-planete, #71717a); border-radius: 999px; padding: 0 5px;
+  font-size: .6rem; font-weight: 800; line-height: 1.5; white-space: nowrap; pointer-events: none;
+  box-shadow: 0 0 8px var(--couleur-planete, #71717a); }
+.badge-siege { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); background: #7f1d1d; color: #fecaca;
+  border: 1px solid #ef4444; border-radius: 3px; padding: 0 4px; font-size: .52rem; font-weight: 800; letter-spacing: .06em;
+  white-space: nowrap; pointer-events: none; animation: siege-clignote .7s ease-in-out infinite alternate; }
+/* Badge de siège : il clignote avec une lueur rouge. */
+@keyframes siege-clignote { from { opacity: .65; } to { opacity: 1; box-shadow: 0 0 12px #ef4444; } }
+.planete-guerre.assiegee .anneau-camp { border-color: #ef4444; box-shadow: 0 0 22px #ef4444, inset 0 0 14px #ef4444; animation: anneau-pulse .6s ease-in-out infinite alternate; }
+.menace { letter-spacing: 1px; font-size: .58rem; vertical-align: 1px; }
+.menace-1 { color: #4ade80; } .menace-2 { color: #facc15; } .menace-3 { color: #fb923c; } .menace-4 { color: #ef4444; }
+
+/* Infobulle de planète : encadré sombre posé au-dessus de la planète, centre, caché au repos.
+   Infobulle de planète : encadré sombre posé au-dessus de la planète, centre, caché au repos. */
+.infobulle-planete { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%) translateY(4px);
+  width: max-content; max-width: 220px; text-align: left; background: rgba(5,5,10,.96); color: #f4f4f5;
+  border: 1px solid var(--couleur-planete, #71717a); border-radius: 6px; padding: 9px 11px;
+  font-size: .78rem; line-height: 1.45; opacity: 0; visibility: hidden; transition: opacity .18s ease, transform .18s ease;
+  pointer-events: none; z-index: 30; box-shadow: 0 10px 28px rgba(0,0,0,.8), 0 0 16px var(--couleur-planete, #71717a); }
+.infobulle-planete strong { color: var(--planete-clair, #fff); font-size: .9rem; }
+.infobulle-bas { bottom: auto; top: calc(100% + 6px); transform: translateX(-50%) translateY(-4px); }
+.infobulle-gauche { left: 0; transform: translateY(4px); }
+.infobulle-droite { left: auto; right: 0; transform: translateY(4px); }
+.planete-guerre:hover .infobulle-planete, .planete-guerre:focus-visible .infobulle-planete {
+  opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+.planete-guerre:hover .infobulle-gauche, .planete-guerre:focus-visible .infobulle-gauche,
+.planete-guerre:hover .infobulle-droite, .planete-guerre:focus-visible .infobulle-droite { transform: translateY(0); }
+
+/* Effets : onde de conquete + renforts */
+.onde-conquete { position: absolute; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff;
+  transform: translate(-50%,-50%) scale(.4); pointer-events: none; z-index: 6;
+  animation: onde-conquete 1.7s ease-out forwards; }
+/* Onde de conquete : cercle qui s'étend fort en s'effaçant. */
+@keyframes onde-conquete {
+  0% { transform: translate(-50%,-50%) scale(.4); opacity: 1; }
+  100% { transform: translate(-50%,-50%) scale(4.6); opacity: 0; } }
+.renfort-visuel { position: absolute; transform: translate(-50%,0); font-weight: 800; font-size: .82rem;
+  text-shadow: 0 0 8px currentColor, 0 1px 3px #000; pointer-events: none; z-index: 6;
+  animation: renfort-monte 2.4s ease-out forwards; }
+/* Renforts : le texte monte en fondu puis s'efface. */
+@keyframes renfort-monte {
+  0% { opacity: 0; transform: translate(-50%,6px); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%,-26px); } }
+
+/* Téléphone v3 : carte et sphères réduites, menace et infobulle cachées (trop petites au
+   doigt), domination et historique compacts. */
+@media (max-width: 820px) {
+  .carte-guerre { height: 520px; }
+  .planete-guerre { min-width: 46px; padding: 2px; }
+  .sphere-planete { width: calc(var(--taille-planete, 24px) * .8 + 10px); height: calc(var(--taille-planete, 24px) * .8 + 10px); }
+  .point-planete { width: calc(var(--taille-planete, 24px) * .8); height: calc(var(--taille-planete, 24px) * .8); }
+  .nom-planete { font-size: .6rem; padding: 0 3px; }
+  .garnison-planete { font-size: .58rem; padding: 0 5px; }
+  .menace { display: none; }
+  .badge-heros { right: -11px; font-size: .52rem; padding: 0 3px; }
+  .couronne-capitale { font-size: 13px; top: -10px; }
+  .infobulle-planete { display: none; }
+  .domination-titre { font-size: .8rem; }
+  .domination-titre span:nth-child(2) { display: none; }
+  .historique-guerre { max-height: 180px; padding: 12px 14px; }
+}
+
+/* Jeu archivé, version 4 : grande carte, choix du camp, règles, crédits. */
+/* Page jeu v4 très large (1540px) : factions en grandes cartes, carte dominante. */
+.page-jeux { width: min(1540px, calc(100% - 2rem)); }
+.page-jeux .guerre { width: 100%; }
+.intro-choix-guerre { max-width: 900px; color: #d4d4d8; font-size: 1.08rem; line-height: 1.65; }
+#ecran-choix h3, .titre-guerre { font-family: Orbitron, sans-serif; letter-spacing: .04em; }
+#ecran-choix h3 { font-size: clamp(1.25rem, 2.4vw, 1.8rem); margin: 30px 0 6px; }
+.grille-factions-guerre { grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 18px; }
+.carte-faction-guerre { min-height: 238px; padding: 22px; gap: 10px; font-size: 1rem; border-radius: 10px;
+  background:
+    radial-gradient(circle at 88% 8%, color-mix(in srgb, var(--couleur-faction) 38%, transparent), transparent 42%),
+    linear-gradient(155deg, #111116 20%, color-mix(in srgb, var(--couleur-faction) 16%, #08080a)); }
+.carte-faction-guerre strong { font-size: 1.35rem; line-height: 1.2; }
+.carte-faction-guerre:hover, .carte-faction-guerre:focus-visible { transform: translateY(-3px); }
+.carte-faction-guerre { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.stats-faction { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; }
+.stats-faction span { border: 1px solid color-mix(in srgb, var(--couleur-faction) 55%, transparent);
+  background: rgba(0,0,0,.45); border-radius: 999px; padding: 4px 10px; font-size: .82rem; font-weight: 700; }
+/* Choix de difficulté : grille de grands boutons-cartes alignés à gauche, titre Orbitron +
+   description pâle. */
+#choix-difficulte { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px; }
+.bouton-difficulte { border-radius: 10px; padding: 18px; min-height: 92px; text-align: left;
+  display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.bouton-difficulte strong { font-family: Orbitron, sans-serif; font-size: 1.15rem; }
+.bouton-difficulte span { color: inherit; opacity: .82; font-weight: 500; line-height: 1.45; }
+#bouton-commencer { min-height: 64px; font-size: 1.25rem; font-family: Orbitron, sans-serif; letter-spacing: .04em; }
+.reprise-partie { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--couleur-faction, #facc15);
+  border-left: 6px solid var(--couleur-faction, #facc15); border-radius: 10px; padding: 18px 20px; margin: 18px 0;
+  background: linear-gradient(120deg, rgba(250,204,21,.1), #0b0b0d 55%); }
+.reprise-partie strong { font-family: Orbitron, sans-serif; font-size: 1.1rem; }
+.reprise-partie .rangee-boutons { margin-bottom: 0; }
+
+/* Écran des règles : grand cadre teinté de la couleur du joueur, surtitre jaune espacé, grand
+   titre, briefing à barre colorée. */
+.ecran-regles { border: 1px solid color-mix(in srgb, var(--couleur-joueur) 65%, #2e3138); border-radius: 12px;
+  padding: clamp(18px, 3vw, 38px); margin: 24px 0; background:
+    radial-gradient(ellipse 55% 32% at 18% 0%, color-mix(in srgb, var(--couleur-joueur) 20%, transparent), transparent 70%),
+    radial-gradient(ellipse 45% 30% at 88% 8%, color-mix(in srgb, var(--couleur-ennemi) 16%, transparent), transparent 70%), #07070a;
+  box-shadow: 0 0 38px color-mix(in srgb, var(--couleur-joueur) 22%, transparent); }
+.regles-kicker { color: #facc15; font-family: Orbitron, sans-serif; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 6px; }
+.ecran-regles h3 { font-family: Orbitron, sans-serif; font-size: clamp(1.7rem, 4vw, 2.7rem); margin: 0 0 18px; }
+.briefing-campagne { border-left: 5px solid var(--couleur-joueur); background: rgba(0,0,0,.5);
+  border-radius: 6px; padding: 16px 20px; line-height: 1.65; font-size: 1.04rem; margin-bottom: 22px; }
+.briefing-campagne p { margin: 0 0 10px; }
+.briefing-campagne p:last-child { margin-bottom: 0; }
+/* Cartes des règles en grille : objectif et crédits en doré, bouton de lancement énorme en
+   dessous. */
+.regles-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 16px; }
+.regle-carte { border: 1px solid #2e3138; border-radius: 10px; padding: 20px; background: rgba(11,11,13,.88); line-height: 1.62; }
+.regle-carte h4 { font-family: Orbitron, sans-serif; margin: 0 0 12px; font-size: 1.08rem; }
+.regle-carte p, .regle-carte li { color: #e4e4e7; }
+.regle-carte ol, .regle-carte ul { padding-left: 1.35rem; margin: 0; }
+.regle-carte li + li { margin-top: 7px; }
+.regle-objectif { border-color: #facc15; box-shadow: inset 0 0 28px rgba(250,204,21,.08); }
+.regle-credits { border-color: #facc15; background: linear-gradient(150deg, rgba(250,204,21,.13), rgba(11,11,13,.92) 55%); }
+#bouton-a-la-guerre { min-height: 66px; font-family: Orbitron, sans-serif; font-size: 1.3rem; letter-spacing: .05em;
+  background: var(--couleur-joueur); border-color: var(--couleur-joueur); color: #050505; }
+
+/* Actions de partie : rangée de boutons, conseil du stratège en encadré à barre colorée. */
+.barre-actions-guerre { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.barre-actions-guerre .bouton-guerre { margin: 0; }
+.conseil-stratege { border-left: 5px solid var(--couleur-joueur); background: #101014; border-radius: 6px;
+  padding: 13px 17px; margin: 14px 0 0; line-height: 1.55; color: #f4f4f5; }
+.guerre-grille { grid-template-columns: minmax(0, 2.35fr) minmax(330px, .85fr); gap: 22px; margin-top: 18px; }
+.carte-guerre { height: clamp(720px, 82vh, 920px); border-radius: 12px; border-width: 2px; }
+.planete-guerre { min-width: 82px; padding: 7px; }
+.nom-planete { font-size: .98rem; padding: 1px 8px; }
+.garnison-planete { font-size: .84rem; padding: 1px 9px; }
+.menace { font-size: .68rem; }
+.badge-heros { font-size: .7rem; right: -20px; }
+.couronne-capitale { font-size: 21px; top: -16px; }
+.legende-guerre { font-size: 1rem; line-height: 1.6; }
+.panneau-guerre { position: sticky; top: 14px; max-height: calc(100vh - 28px); overflow-y: auto; border-radius: 12px; padding: 20px; }
+.journal-guerre { height: 360px; }
+/* Écran moyen : panneau sous la carte (une colonne), panneau non collé et sans défilement
+   interne, carte un peu moins haute. */
+@media (max-width: 1120px) {
+  .guerre-grille { grid-template-columns: 1fr; }
+  .panneau-guerre { position: static; max-height: none; overflow: visible; }
+  .carte-guerre { height: clamp(640px, 78vh, 820px); }
+}
+/* Téléphone v4 : page presque plein écran, carte carrée adaptée à la largeur,
+   planètes/étiquettes/badges réduits. */
+@media (max-width: 820px) {
+  .page-jeux { width: calc(100% - 1rem); }
+  .carte-guerre { height: min(760px, 112vw + 300px); min-height: 620px; }
+  .planete-guerre { min-width: 58px; padding: 3px; }
+  .sphere-planete { width: calc(var(--taille-planete, 24px) * .78 + 12px); height: calc(var(--taille-planete, 24px) * .78 + 12px); }
+  .point-planete { width: calc(var(--taille-planete, 24px) * .78); height: calc(var(--taille-planete, 24px) * .78); }
+  .nom-planete { font-size: .72rem; padding: 0 4px; }
+  .garnison-planete { font-size: .68rem; padding: 0 6px; }
+  .menace { display: inline; font-size: .55rem; }
+  .badge-heros { right: -13px; font-size: .58rem; }
+  .couronne-capitale { font-size: 16px; top: -12px; }
+  .carte-faction-guerre { min-height: 0; padding: 19px; }
+  .regles-grille { grid-template-columns: 1fr; }
+  .journal-guerre { height: 300px; }
+}
+
+/* Jeu archivé, fin de la v4 : rapport de bataille et retour à la carte. */
+/* Rapport de bataille : grand cadre sombre sous la carte, journal et historique lisibles. */
+.rapport-guerre { scroll-margin-top: 18px; margin-top: 30px; border: 1px solid #2e3138; border-radius: 12px;
+  padding: clamp(16px, 2.4vw, 28px); background: linear-gradient(160deg, #0d0d11, #070708 60%);
+  box-shadow: 0 0 34px rgba(225,6,0,.10), inset 0 0 0 1px rgba(255,255,255,.03); }
+.rapport-guerre h3 { font-family: Orbitron, sans-serif; letter-spacing: .04em; margin: 0 0 14px; }
+.rapport-guerre h3:not(:first-child) { margin-top: 24px; }
+.journal-guerre { border-radius: 10px; padding: 18px 20px; line-height: 1.7; font-size: 1.02rem;
+  background: rgba(0,0,0,.55); scrollbar-width: thin; }
+.journal-guerre p { margin: 0 0 10px; }
+.historique-guerre { border-radius: 10px; line-height: 1.6; }
+.bouton-remonter-carte { position: fixed; right: 18px; bottom: 88px; z-index: 10000;
+  min-height: 52px; padding: 12px 22px; border-radius: 999px; cursor: pointer;
+  font-family: Orbitron, sans-serif; font-weight: 800; font-size: 1rem; color: #050505;
+  background: var(--couleur-joueur, #facc15); border: 2px solid rgba(255,255,255,.65);
+  box-shadow: 0 10px 30px rgba(0,0,0,.65), 0 0 24px var(--couleur-joueur, #facc15);
+  transition: transform .2s ease, box-shadow .2s ease; }
+.bouton-remonter-carte:hover, .bouton-remonter-carte:focus-visible { transform: translateY(-3px); outline: 3px solid #fff; outline-offset: 2px; }
+.bouton-remonter-carte[hidden] { display: none; }
+/* Harmonisation v4 : boutons qui se soulèvent au survol/clavier, coins arrondis uniformes. */
+.carte-guerre { scroll-margin-top: 14px; }
+.page-jeux .bouton-guerre { transition: transform .18s ease, box-shadow .18s ease, filter .18s ease; }
+.page-jeux .bouton-guerre:hover:not(:disabled), .page-jeux .bouton-guerre:focus-visible:not(:disabled) {
+  transform: translateY(-2px); filter: brightness(1.1); }
+.page-jeux .bouton-guerre:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.page-jeux .jeu-carte, .panneau-guerre, .jauges-guerre > *, .domination-guerre {
+  border-radius: 12px; }
+.panneau-guerre h3 { font-family: Orbitron, sans-serif; letter-spacing: .03em; }
+.cible-info { line-height: 1.65; border-radius: 10px; }
+.grille-heros button, .rangee-boutons button { min-height: 48px; }
+/* Téléphone v4 final : bouton remonter plus gros et proche du bord, rapport et journal
+   compacts. */
+@media (max-width: 820px) {
+  .bouton-remonter-carte { right: 12px; bottom: 84px; min-height: 56px; padding: 12px 24px; font-size: 1.05rem; }
+  .rapport-guerre { padding: 16px 14px; }
+  .journal-guerre { padding: 14px; font-size: 1rem; }
+}
+/* Moins d'animations : les boutons du jeu ne bougent plus en douceur, ils changent d'un coup.
+   Moins d'animations : les boutons du jeu ne bougent plus en douceur, ils changent d'un coup. */
+@media (prefers-reduced-motion: reduce) {
+  .bouton-remonter-carte, .page-jeux .bouton-guerre { transition: none; }
+}
+
+/* Jeu archivé, versions 5 à 7 : héros par faction, pouvoirs, solo/duo, passage entre joueurs. */
+/* Héros v5 : grille de petites cartes côte à côte (158px minimum), stats en petit gras clair.
+   Héros v5 : grille de petites cartes côte à côte (158px minimum), stats en petit gras clair. */
+.grille-heros { grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 8px; }
+.carte-heros { padding: 9px 11px; font-size: .88rem; }
+.carte-heros .stats-heros { color: #d4d4d8; font-size: .74rem; font-weight: 700; letter-spacing: .01em; }
+/* Très petit écran : héros en une seule colonne. */
+@media (max-width: 520px) {
+  .grille-heros { grid-template-columns: 1fr; }
+  .carte-heros { padding: 10px 12px; font-size: .92rem; }
+}
+
+/* États des héros : pouvoir en jaune, hero mort en gris noir-et-blanc (grayscale) non
+   cliquable avec nom barre rouge. */
+.carte-heros .pouvoir-heros { color: #facc15; font-size: .8rem; }
+.carte-heros.mort { opacity: .55; cursor: not-allowed; filter: grayscale(1); }
+.carte-heros.mort strong { text-decoration: line-through; color: #f87171; }
+.journal-guerre .journal-pouvoir { color: #facc15; font-weight: 700; }
+.journal-guerre .journal-mort, .historique-guerre .journal-mort { color: #f87171; font-weight: 700; }
+
+/* Mode solo/duo v7 : note de duel miroir, encadré histoire alternative jaune pâle, écran de
+   passage plein écran sombre. */
+.note-miroir { color: #d4d4d8; margin: 4px 0 10px; }
+.histoire-alternative { border-left: 4px solid #facc15; background: rgba(250,204,21,.08); padding: 12px 14px; border-radius: 6px; }
+.ecran-passage { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(3,3,5,.96); }
+.ecran-passage[hidden] { display: none; }
+.passage-carte { max-width: 560px; width: 100%; text-align: center; background: #0b0b0d; border: 2px solid #e10600; border-radius: 14px; padding: 34px 28px; box-shadow: 0 0 44px rgba(0,0,0,.8); }
+.passage-carte h3 { font-family: Orbitron, sans-serif; font-size: 1.8rem; margin: 8px 0 14px; }
+.passage-carte p { color: #d4d4d8; line-height: 1.6; }
+#choix-mode .bouton-difficulte { min-width: min(320px, 100%); }
+/* Téléphone : carte de passage et son titre réduits. */
+@media (max-width: 620px) { .passage-carte { padding: 26px 18px; } .passage-carte h3 { font-size: 1.45rem; } }
+
+/* Jeu archivé, version 8 : vraie grande carte galactique, hologramme rouge, zoom. */
+/* Carte v8 : cadre repère, carte carrée pleine largeur fond nébuleuse rouge/bleu, curseur main
+   fermée quand on zoome/ déplace. */
+.carte-guerre-cadre { position: relative; }
+.carte-guerre { width: 100%; height: auto; aspect-ratio: 1 / 1; min-height: 0; max-height: none;
+  background:
+    radial-gradient(circle at 54% 41%, rgba(225,6,0,.20), transparent 42%),
+    radial-gradient(ellipse 70% 55% at 30% 20%, rgba(120,20,60,.16), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 82% 78%, rgba(225,6,0,.12), transparent 70%),
+    linear-gradient(160deg, #120303, #050505 55%, #0d0202);
+  box-shadow: 0 0 44px rgba(225,6,0,.22), inset 0 0 90px rgba(225,6,0,.10);
+  touch-action: pan-y; cursor: grab; }
+.carte-guerre.carte-zoomee { touch-action: none; cursor: grabbing; }
+.carte-guerre-monde { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+.fond-guerre { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.ligne-grille-guerre { stroke: rgba(255,70,50,.13); stroke-width: .12; }
+.etiquette-grille-guerre { fill: rgba(255,140,120,.75); font-size: 1.7px; font-family: Orbitron, sans-serif;
+  text-anchor: middle; }
+.anneau-region-guerre { fill: none; stroke: rgba(255,70,50,.20); stroke-width: .14; stroke-dasharray: 1.2 1; }
+.lueur-noyau-guerre { fill: rgba(255,42,31,.13); }
+.coeur-noyau-guerre { fill: rgba(255,90,70,.30); }
+.etoile-guerre { fill: #ff5040; }
+.nom-region-guerre { fill: rgba(255,150,130,.55); font-size: 2.1px; font-family: Orbitron, sans-serif;
+  letter-spacing: .18em; text-transform: uppercase; }
+/* Routes v8 devant le fond, traits rouges ; étiquettes de planète décalées par variables
+   (--étiquette-x/y) pour éviter les chevauchements. */
+.routes-guerre { z-index: 1; }
+.route-guerre { stroke: rgba(255,90,70,.30); }
+.planete-guerre .nom-planete, .planete-guerre .garnison-planete {
+  transform: translate(var(--etiquette-x, 0px), var(--etiquette-y, 0px)); white-space: nowrap; }
+/* Contrôles de zoom posés en haut à droite de la carte : gros boutons sombres Orbitron, fond
+   rouge sombre au survol/ clavier. */
+.controles-zoom-guerre { position: absolute; top: 12px; right: 12px; z-index: 20; display: flex; gap: 6px; }
+.controles-zoom-guerre button { min-width: 48px; min-height: 48px; padding: 8px 14px; cursor: pointer;
+  font-family: Orbitron, sans-serif; font-weight: 800; font-size: 1.05rem; color: #ffd9d2;
+  background: rgba(20,4,4,.88); border: 1px solid rgba(255,90,70,.65); border-radius: 8px;
+  box-shadow: 0 4px 18px rgba(0,0,0,.6), 0 0 14px rgba(225,6,0,.25); }
+.controles-zoom-guerre button:hover, .controles-zoom-guerre button:focus-visible {
+  background: rgba(90,10,6,.92); outline: 2px solid #fff; outline-offset: 2px; }
+.aide-carte-guerre { color: #c9c9cf; line-height: 1.55; margin: 4px 0 0; }
+/* Écran moyen/petit v8 : carte carrée automatique sans hauteur imposée. */
+@media (max-width: 1120px) {
+  .carte-guerre { height: auto; min-height: 0; }
+}
+/* Téléphone v8 : carte carrée, planètes et contrôles de zoom réduits. */
+@media (max-width: 820px) {
+  .carte-guerre { height: auto; min-height: 0; }
+  .planete-guerre { min-width: 44px; }
+  .planete-guerre .nom-planete { font-size: .62rem; }
+  .planete-guerre .garnison-planete { font-size: .58rem; }
+  .controles-zoom-guerre { top: 8px; right: 8px; }
+  .controles-zoom-guerre button { min-width: 44px; min-height: 44px; padding: 6px 10px; }
+}
+
+/* Jeu archivé, version 9 : flottes en transit pendant 1 à 3 tours. */
+/* Flottes en transit v9 : route pointillée départ-arrivée, flotte cliquable, badge d'arrivée.
+   Flottes en transit v9 : route pointillée départ-arrivée, flotte cliquable, badge d'arrivée. */
+.route-transit { position: absolute; height: 0; border-top: 2px dashed; transform-origin: 0 50%;
+  pointer-events: none; z-index: 3; opacity: .75; }
+.flotte-transit { position: absolute; z-index: 6; pointer-events: auto; cursor: help;
+  filter: drop-shadow(0 0 7px currentColor); }
+.flotte-transit .vaisseaux-transit { position: absolute; left: 0; top: 0; font-size: 13px;
+  letter-spacing: -4px; line-height: 1; white-space: nowrap; }
+.flotte-transit .eta-transit { position: absolute; left: 12px; top: -8px; white-space: nowrap;
+  font-size: .68rem; font-weight: 800; color: #fff; background: rgba(5,5,5,.82);
+  border: 1px solid currentColor; border-radius: 999px; padding: 2px 7px; }
+.carte-heros.transit { opacity: .55; cursor: not-allowed; }
+/* Téléphone v9 : vaisseaux en transit et badge d'arrivée réduits. */
+@media (max-width: 820px) {
+  .flotte-transit .vaisseaux-transit { font-size: 11px; }
+  .flotte-transit .eta-transit { font-size: .6rem; padding: 1px 5px; }
+}
+
+/* Jeu archivé, version 10 : menu des modes Solo / À deux. */
+/* Menu des modes v10 : grand cadre rouge sombre avec halos bleu/rouge, surtitre jaune, grand
+   titre. */
+.menu-modes-guerre { border: 1px solid rgba(225,6,0,.55); border-radius: 14px;
+  padding: clamp(20px, 3.5vw, 42px); margin: 24px 0;
+  background:
+    radial-gradient(ellipse 55% 45% at 12% 0%, rgba(56,189,248,.16), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 88% 0%, rgba(225,6,0,.20), transparent 70%),
+    linear-gradient(160deg, #0d0d12, #050505 60%);
+  box-shadow: 0 0 42px rgba(225,6,0,.18); }
+.menu-modes-kicker { color: #facc15; font-family: Orbitron, sans-serif; letter-spacing: .14em;
+  text-transform: uppercase; margin: 0 0 6px; }
+.menu-modes-guerre h3 { font-size: clamp(1.8rem, 4vw, 3rem); margin: 0 0 12px; }
+/* Grille des deux modes : cartes Solo bleue et A deux rouge côte à côte, qui se soulèvent au
+   survol. */
+.grille-modes-guerre { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  gap: 20px; margin: 26px 0 18px; }
+.carte-mode-guerre { min-height: 300px; padding: clamp(22px, 3vw, 36px); border-radius: 14px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 13px; text-align: left;
+  color: #f4f4f5; cursor: pointer; font: inherit; line-height: 1.6;
+  border: 2px solid #2e3138; transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+.carte-mode-solo { background: radial-gradient(circle at 88% 8%, rgba(56,189,248,.35), transparent 45%),
+  linear-gradient(155deg, #101722 20%, #07090d); }
+.carte-mode-duo { background: radial-gradient(circle at 88% 8%, rgba(225,6,0,.38), transparent 45%),
+  linear-gradient(155deg, #1c0d10 20%, #0b0506); }
+.carte-mode-guerre:hover, .carte-mode-guerre:focus-visible { transform: translateY(-4px);
+  outline: none; }
+.carte-mode-solo:hover, .carte-mode-solo:focus-visible, .carte-mode-solo.choisi {
+  border-color: #38bdf8; box-shadow: 0 0 34px rgba(56,189,248,.32); }
+.carte-mode-duo:hover, .carte-mode-duo:focus-visible, .carte-mode-duo.choisi {
+  border-color: #e10600; box-shadow: 0 0 34px rgba(225,6,0,.36); }
+.icone-mode-guerre { font-size: 2.6rem; line-height: 1; }
+.carte-mode-guerre strong { font-family: Orbitron, sans-serif; font-size: clamp(1.45rem, 2.6vw, 2rem);
+  line-height: 1.2; }
+.accroche-mode-guerre { font-size: 1.12rem; font-weight: 700; color: #fff; }
+.carte-mode-guerre > span:not(.icone-mode-guerre):not(.accroche-mode-guerre):not(.action-mode-guerre) {
+  color: #d4d4d8; }
+.action-mode-guerre { margin-top: auto; font-family: Orbitron, sans-serif; font-weight: 800;
+  letter-spacing: .04em; padding: 13px 20px; border-radius: 8px; color: #050505; background: #f4f4f5; }
+.carte-mode-solo .action-mode-guerre { background: #38bdf8; }
+.carte-mode-duo .action-mode-guerre { background: #ff5040; color: #fff; }
+/* Note sous les modes, puis barre d'étape en ligne flex et résumé du mode choisi. */
+.menu-modes-note { color: #c9c9cf; line-height: 1.6; margin: 0; }
+.barre-etape-guerre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+  margin: 24px 0 4px; }
+.resume-mode-guerre { margin: 0; color: #e4e4e7; font-size: 1.05rem; }
+/* Téléphone v10 : cartes de mode sans hauteur imposée, bouton d'action pleine largeur centre.
+   Téléphone v10 : cartes de mode sans hauteur imposée, bouton d'action pleine largeur centre. */
+@media (max-width: 620px) {
+  .carte-mode-guerre { min-height: 0; }
+  .action-mode-guerre { width: 100%; text-align: center; }
+}
+/* Moins d'animations : cartes de mode sans transition ni soulèvement au survol. */
+@media (prefers-reduced-motion: reduce) {
+  .carte-mode-guerre { transition: none; }
+  .carte-mode-guerre:hover { transform: none; }
+}
+
+/* Jeu archivé, version 12 : défilement automatique vers l'étape suivante, halo sur l'étape en cours, duel miroir. */
+/* Étape de partie v12 : bloc avec marge d'ancre pour le défilement auto. */
+.etape-guerre { scroll-margin-top: 18px; border-radius: 14px; padding: 6px 14px 2px; margin: 0 -14px; }
+.etape-guerre.etape-surlignee { animation: halo-etape-guerre 2s ease-out; }
+/* Halo d'étape : contour jaune fort qui s'efface en 2 secondes. */
+@keyframes halo-etape-guerre {
+  0% { box-shadow: 0 0 0 2px rgba(250,204,21,.95), 0 0 42px rgba(250,204,21,.55); }
+  100% { box-shadow: 0 0 0 2px rgba(250,204,21,0), 0 0 42px rgba(250,204,21,0); }
+}
+.carte-faction-guerre.carte-miroir { border-style: dashed; }
+.mention-guerre-civile { color: #facc15; font-weight: 800; font-size: .9rem; }
+/* Moins d'animations : halo d'étape fixe au lieu d'animé. */
+@media (prefers-reduced-motion: reduce) {
+  .etape-guerre.etape-surlignee { animation: none;
+    box-shadow: 0 0 0 2px rgba(250,204,21,.8); }
+}
+
+/* Jeu archivé, version 14 : planètes sans chevauchement, rien ne déborde, molette libre pour zoomer la carte. */
+/* Anti-debordement v14 : aucun défilement horizontal (overflow-x: clip, ou hidden si le
+   navigateur ne connaît pas clip grâce à @supports). */
+html, body { overflow-x: clip; }
+/* @supports = seulement si le navigateur connaît la propriété ; sinon repli overflow-x:
+   hidden. */
+@supports not (overflow: clip) { html, body { overflow-x: hidden; } }
+html { scrollbar-width: thin; scrollbar-color: #7f1d1d #0b0b0d; }
+.page-jeux { width: min(1540px, calc(100% - 2rem)); max-width: 100%; margin-inline: auto; min-width: 0; }
+.page-jeux *, .page-jeux *::before, .page-jeux *::after { box-sizing: border-box; }
+.page-jeux .guerre, .page-jeux .guerre-grille, .page-jeux .guerre-grille > *,
+.page-jeux .panneau-guerre, .page-jeux .carte-guerre-cadre { min-width: 0; max-width: 100%; }
+.page-jeux .guerre-grille { grid-template-columns: minmax(0, 2.35fr) minmax(min(330px, 100%), .85fr); }
+.page-jeux .jeux-cartes { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.page-jeux .grille-factions-guerre { grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); }
+.page-jeux .etape-guerre { margin-inline: 0; padding-inline: 10px; }
+.page-jeux .rangee-boutons { flex-wrap: wrap; max-width: 100%; }
+.page-jeux button { max-width: 100%; }
+/* Journal/historique/panneau v14 : texte qui se coupé n'importe où plutôt que déborder
+   (overflow-wrap: anywhere). */
+.page-jeux .journal-guerre, .page-jeux .historique-guerre, .page-jeux .panneau-guerre {
+  overflow-x: hidden; overflow-wrap: anywhere;
+  scrollbar-width: thin; scrollbar-color: #991b1b #0b0b0d; }
+.page-jeux .journal-guerre::-webkit-scrollbar, .page-jeux .historique-guerre::-webkit-scrollbar,
+.page-jeux .panneau-guerre::-webkit-scrollbar { width: 8px; height: 8px; }
+.page-jeux .journal-guerre::-webkit-scrollbar-track, .page-jeux .historique-guerre::-webkit-scrollbar-track,
+.page-jeux .panneau-guerre::-webkit-scrollbar-track { background: #0b0b0d; }
+.page-jeux .journal-guerre::-webkit-scrollbar-thumb, .page-jeux .historique-guerre::-webkit-scrollbar-thumb,
+.page-jeux .panneau-guerre::-webkit-scrollbar-thumb {
+  background: #7f1d1d; border-radius: 999px; border: 2px solid #0b0b0d; }
+.page-jeux .journal-guerre::-webkit-scrollbar-thumb:hover,
+.page-jeux .historique-guerre::-webkit-scrollbar-thumb:hover,
+.page-jeux .panneau-guerre::-webkit-scrollbar-thumb:hover { background: #e10600; }
+
+/* Bouton = zone tactile invisible 44px centree sur la vraie position. */
+.planete-guerre { --echelle-etiquette: 1; width: 44px; height: 44px; min-width: 44px;
+  padding: 0; display: block; overflow: visible; z-index: 3; }
+/* Priorités d'affichage des planètes : ciblée et assiégée devant les autres, survolée tout
+   devant (z-index). */
+.planete-guerre.ciblee { z-index: 25; }
+.planete-guerre.assiegee { z-index: 24; }
+.planete-guerre:hover, .planete-guerre:focus-visible { z-index: 30; }
+.sphere-planete { position: absolute; left: 50%; top: 50%;
+  width: calc(var(--taille-planete, 24px) + 8px); height: calc(var(--taille-planete, 24px) + 8px);
+  transform: translate(-50%, -50%); }
+.point-planete { width: var(--taille-planete, 24px); height: var(--taille-planete, 24px); }
+.rappel-etiquette { position: absolute; left: 50%; top: 50%; height: 1px;
+  width: calc(var(--rappel-longueur, 0px) * var(--echelle-etiquette));
+  background: linear-gradient(90deg, var(--couleur-planete, #71717a), rgba(255,255,255,.35));
+  opacity: .55; transform-origin: 0 50%;
+  transform: rotate(var(--rappel-angle, 0deg)); pointer-events: none; }
+.etiquette-planete { position: absolute; left: 50%; top: 50%; z-index: 4;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  transform: translate(calc(-50% + var(--etiquette-x, 0px) * var(--echelle-etiquette)),
+                       calc(-50% + var(--etiquette-y, 34px) * var(--echelle-etiquette)));
+  pointer-events: none; }
+.planete-guerre .nom-planete, .planete-guerre .garnison-planete { transform: none; }
+/* Téléphone v14 : page presque plein écran, une colonne, étiquettes et sphères réduites
+   (échelle 0.58), badge rapproché. */
+@media (max-width: 820px) {
+  .page-jeux { width: calc(100% - 1rem); }
+  .page-jeux .guerre-grille { grid-template-columns: minmax(0, 1fr); }
+  .planete-guerre { --echelle-etiquette: .58; }
+  .sphere-planete { width: calc(var(--taille-planete, 24px) * .5 + 6px);
+    height: calc(var(--taille-planete, 24px) * .5 + 6px); }
+  .point-planete { width: calc(var(--taille-planete, 24px) * .5);
+    height: calc(var(--taille-planete, 24px) * .5); }
+  .planete-guerre .nom-planete { font-size: .58rem; padding: 0 3px; }
+  .planete-guerre .garnison-planete { font-size: .54rem; padding: 0 4px; }
+  .badge-heros { right: -13px; top: -8px; }
+}
+
+/* Jeu archivé, version 15 : carte prioritaire, panneau héros large, rapport de bataille en pleine largeur. */
+/* v15 carte prioritaire : page très large (1920px), grille carte + panneau héros large (430 à
+   520px). */
+.page-jeux { width: min(1920px, calc(100% - 1.5rem)); }
+.page-jeux .guerre-grille {
+  grid-template-columns: minmax(0, 1fr) clamp(430px, 27vw, 520px);
+  gap: 26px; align-items: start;
+}
+.page-jeux .colonne-carte-guerre { min-width: 0; max-width: 100%; }
+.page-jeux .carte-guerre-cadre { width: min(100%, 1280px); margin-inline: auto; }
+.page-jeux .carte-guerre { width: 100%; aspect-ratio: 1 / 1; }
+.page-jeux .legende-guerre, .page-jeux .aide-carte-guerre {
+  width: min(100%, 1280px); margin-inline: auto; overflow-wrap: anywhere;
+}
+/* Panneau héros v15 : collé en haut, défilant, héros en grandes cartes lisibles une par une. */
+.page-jeux .panneau-guerre {
+  width: 100%; min-width: 0; max-width: 100%; padding: 22px;
+  position: sticky; top: 14px; max-height: calc(100vh - 28px);
+  overflow-y: auto; overflow-x: hidden;
+}
+.page-jeux .panneau-guerre h3 { font-size: 1.22rem; margin: 20px 0 10px; }
+.page-jeux .cible-info { font-size: 1rem; overflow-wrap: anywhere; }
+.page-jeux .grille-heros { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.page-jeux .carte-heros {
+  width: 100%; min-width: 0; max-width: 100%; padding: 13px 15px;
+  font-size: .98rem; line-height: 1.45; overflow-wrap: anywhere; white-space: normal;
+}
+.page-jeux .carte-heros strong { font-size: 1.08rem; }
+.page-jeux .carte-heros .forces { font-size: .9rem; }
+.page-jeux .carte-heros .stats-heros { font-size: .84rem; }
+.page-jeux .carte-heros .pouvoir-heros { font-size: .9rem; }
+.page-jeux .rapport-guerre { width: 100%; max-width: 100%; margin-top: 34px; }
+.page-jeux .journal-guerre, .page-jeux .historique-guerre { width: 100%; max-width: 100%; }
+
+/* Très grand écran : étiquettes de planète agrandies (échelle 1.18). */
+@media (min-width: 1500px) {
+  .planete-guerre { --echelle-etiquette: 1.18; }
+  .planete-guerre .nom-planete { font-size: 1.02rem; }
+}
+/* Écran moyen v15 : une colonne, panneau passe AVANT la carte (order: -1) sans être collé,
+   héros en grille de cartes. */
+@media (max-width: 1240px) {
+  .page-jeux .guerre-grille { grid-template-columns: minmax(0, 1fr); }
+  .page-jeux .panneau-guerre {
+    order: -1; position: static; max-height: none; overflow: visible;
+  }
+  .page-jeux .grille-heros {
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  }
+  .page-jeux .carte-guerre-cadre,
+  .page-jeux .legende-guerre, .page-jeux .aide-carte-guerre { width: 100%; }
+}
+/* Téléphone v15 : page presque plein écran, panneau après la carte (order: 0), héros une
+   colonne, rapport compact. */
+@media (max-width: 820px) {
+  .page-jeux { width: calc(100% - .75rem); }
+  .page-jeux .guerre-grille { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .page-jeux .panneau-guerre { order: 0; padding: 16px 14px; }
+  .page-jeux .grille-heros { grid-template-columns: minmax(0, 1fr); }
+  .page-jeux .carte-heros { padding: 12px 13px; font-size: .96rem; }
+  .page-jeux .rapport-guerre { padding: 16px 12px; }
+}
+/* Téléphone v15 : sphères et étiquettes encore réduites. */
+@media (max-width: 820px) {
+  .planete-guerre { --echelle-etiquette: .5; }
+  .sphere-planete { width: calc(var(--taille-planete, 24px) * .45 + 5px);
+    height: calc(var(--taille-planete, 24px) * .45 + 5px); }
+  .point-planete { width: calc(var(--taille-planete, 24px) * .45);
+    height: calc(var(--taille-planete, 24px) * .45); }
+}
+
+/* Jeu archivé, version 16 : étiquettes compactes sur la carte, badges discrets quand on zoome fort. */
+/* v16 étiquettes compactes : variables de contre-zoom et d'échelle, étiquette en pilule sombre
+   horizontale. */
+.carte-guerre { --contre-zoom: 1; }
+.planete-guerre { --echelle-etiquette: 1; }
+.etiquette-planete {
+  flex-direction: row; align-items: center; gap: 4px; white-space: nowrap;
+  background: rgba(0,0,0,.78); border: 1px solid color-mix(in srgb, var(--couleur-planete, #71717a) 60%, transparent);
+  border-radius: 999px; padding: 1px 6px; line-height: 1.25;
+  transform: translate(calc(-50% + var(--etiquette-x, 0px) * var(--echelle-etiquette)),
+                       calc(-50% + var(--etiquette-y, 34px) * var(--echelle-etiquette)))
+             scale(var(--contre-zoom, 1));
+}
+.planete-guerre .nom-planete { font-size: .68rem; padding: 0; background: transparent; border: 0; }
+.planete-guerre .garnison-planete { font-size: .62rem; padding: 0; background: transparent; border: 0; }
+.planete-guerre .menace { font-size: .5rem; letter-spacing: 0; }
+.badge-heros {
+  right: auto; top: auto; left: 50%; top: 50%; z-index: 5;
+  font-size: .56rem; padding: 0 4px; line-height: 1.45; opacity: .94;
+  transform: translate(-50%, -50%) translate(var(--badge-x, 18px), var(--badge-y, -14px))
+             scale(var(--contre-zoom, 1));
+}
+.couronne-capitale { font-size: 15px; top: -12px;
+  transform: translateX(-50%) scale(var(--contre-zoom, 1)); transform-origin: 50% 100%; }
+.badge-siege { transform: translateX(-50%) scale(var(--contre-zoom, 1)); transform-origin: 50% 0; }
+.flotte-transit .eta-transit { transform: scale(var(--contre-zoom, 1)); transform-origin: 0 50%; }
+/* Zoom fort : on garde le nom et la garnison, la menace passe au panneau. */
+.carte-guerre.zoom-fort .planete-guerre .menace { display: none; }
+.carte-guerre.zoom-tres-fort .badge-heros { opacity: .85; }
+/* Grand écran v16 : échelle d'étiquette normale. En téléphone (@media suivant) étiquettes
+   réduites, menace cachée. */
+@media (min-width: 1500px) {
+  .planete-guerre { --echelle-etiquette: 1; }
+  .planete-guerre .nom-planete { font-size: .68rem; }
+}
+/* Téléphone v16 : étiquettes compactes, menace cachée, badge réduit. */
+@media (max-width: 820px) {
+  .planete-guerre { --echelle-etiquette: .72; }
+  .planete-guerre .nom-planete { font-size: .56rem; }
+  .planete-guerre .garnison-planete { font-size: .52rem; }
+  .planete-guerre .menace { display: none; }
+  .badge-heros { font-size: .5rem; padding: 0 3px; }
+  .couronne-capitale { font-size: 12px; top: -10px; }
+}
+/* Téléphone, zoom 1 : badges héros seulement capitales, ciblees ou survolees. */
+@media (max-width: 820px) {
+  /* Telephone zoom 1 : badges seulement capitales / visee / survol, sinon trop dense. */
+  .planete-guerre .badge-heros { opacity: 0; }
+  .planete-guerre.capitale .badge-heros,
+  .planete-guerre.ciblee .badge-heros,
+  .planete-guerre:hover .badge-heros,
+  .planete-guerre:focus-visible .badge-heros { opacity: .96; }
+  .carte-guerre.zoom-fort .planete-guerre .badge-heros { opacity: .92; }
+}
+
+/* Jeu archivé, version 17 : grande carte pleine largeur, panneau en dessous, plein écran possible. */
+/* v17 grande carte pleine largeur : page jusqu'a 2000px, une seule colonne (carte d'abord
+   order 0, panneau dessous order 1). */
+.page-jeux { width: min(2000px, calc(100% - 1rem)); }
+.page-jeux .guerre-grille {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px; align-items: start;
+}
+.page-jeux .colonne-carte-guerre { order: 0; width: 100%; }
+.page-jeux .carte-guerre-cadre {
+  width: min(100%, 1400px); margin-inline: auto;
+}
+.page-jeux .carte-guerre { width: 100%; aspect-ratio: 1 / 1; }
+.page-jeux .legende-guerre, .page-jeux .aide-carte-guerre {
+  width: min(100%, 1400px); margin-inline: auto;
+}
+.page-jeux .panneau-guerre {
+  order: 1; position: static; max-height: none; overflow: visible;
+  width: min(100%, 1400px); margin-inline: auto; padding: 24px;
+}
+.page-jeux .grille-heros {
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 12px;
+}
+.page-jeux .panneau-guerre .rangee-boutons {
+  display: flex; flex-wrap: wrap; gap: 10px;
+}
+.page-jeux .rapport-guerre {
+  width: min(100%, 1400px); margin-inline: auto; margin-top: 30px;
+}
+/* Plein ecran : la carte prend tout l'ecran, controles par-dessus. */
+.page-jeux .carte-guerre-cadre:fullscreen {
+  width: 100vw; height: 100vh; background: #050505;
+  display: grid; place-items: center; padding: 0;
+}
+/* Carte en plein écran : elle prend le plus grand carré possible dans l'écran
+   (min(100vw,100vh)), coins carrés. */
+.page-jeux .carte-guerre-cadre:fullscreen .carte-guerre {
+  width: min(100vw, 100vh); height: min(100vw, 100vh);
+  aspect-ratio: 1 / 1; border-radius: 0;
+}
+/* Téléphone v17 : page presque plein écran, tout en pleine largeur, panneau compact, héros une
+   colonne. */
+@media (max-width: 820px) {
+  .page-jeux { width: calc(100% - .5rem); }
+  .page-jeux .carte-guerre-cadre,
+  .page-jeux .legende-guerre, .page-jeux .aide-carte-guerre,
+  .page-jeux .panneau-guerre, .page-jeux .rapport-guerre { width: 100%; }
+  .page-jeux .panneau-guerre { padding: 16px 14px; }
+  .page-jeux .grille-heros { grid-template-columns: minmax(0, 1fr); }
+}
+/* Téléphone v17 : sphères très réduites en zone dense. */
+@media (max-width: 820px) {
+  /* Telephone : spheres encore reduites pour zero contact en zone dense. */
+  .sphere-planete { width: calc(var(--taille-planete, 24px) * .34 + 2px);
+    height: calc(var(--taille-planete, 24px) * .34 + 2px); }
+  .point-planete { width: calc(var(--taille-planete, 24px) * .34);
+    height: calc(var(--taille-planete, 24px) * .34); }
+}
+
+/* Dernier réglage du jeu archivé : bouton « Fin du tour » bien visible et toujours atteignable. */
+/* Barre d'actions collée en haut (sticky) fond sombre flouté : le bouton Fin du tour jaune
+   doré reste toujours atteignable. */
+.barre-actions-guerre { position: sticky; top: 0; z-index: 60; background: rgba(5,5,5,.92); padding: 10px 0; backdrop-filter: blur(4px); }
+.bouton-fin-tour { background: linear-gradient(180deg,#facc15,#eab308); border: 2px solid #fde68a; color: #050505; font-weight: 900; letter-spacing: .02em; box-shadow: 0 0 18px rgba(250,204,21,.45); }
+.bouton-fin-tour:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.bouton-fin-tour:disabled { opacity: .45; box-shadow: none; }
+.barre-actions-guerre .bouton-fin-tour { margin-left: auto; font-size: 1.05rem; padding: 12px 22px; }
+.aide-fin-tour { margin: 4px 0 0; color: #d6d3d1; font-size: .95rem; line-height: 1.5; }
+/* Petit téléphone : bouton Fin du tour pleine largeur, facile a toucher. */
+@media (max-width: 640px) { .barre-actions-guerre .bouton-fin-tour { margin-left: 0; width: 100%; min-height: 52px; } }
+
+/* Bloc annonce nouveau site des jeux : grand cadre rouge lumineux dégradé, titre Orbitron
+   majuscules, texte lisible. */
+.bloc-nouveau-site-jeux { border: 2px solid #e10600; background: linear-gradient(160deg, rgba(225,6,0,.16), rgba(5,5,5,.96) 55%); padding: clamp(22px, 4vw, 42px); margin: 34px auto; box-shadow: 0 0 28px rgba(225,6,0,.28); }
+.bloc-nouveau-site-jeux h1, .bloc-nouveau-site-jeux h2 { font-family: Orbitron, sans-serif; text-transform: uppercase; letter-spacing: .04em; margin: 8px 0 14px; }
+.bloc-nouveau-site-jeux p { max-width: 72ch; line-height: 1.65; }
+.bloc-jeux-etiquette { color: #f87171; font-weight: 800; letter-spacing: .14em; font-size: .82rem; margin: 0; }
+.bloc-jeux-bientot { display: inline-block; border: 1px solid #facc15; color: #fde68a; font-weight: 900; padding: 10px 16px; margin-top: 10px; }
+
+
+/* === SITE DÉDIÉ JEU STAR WARS : passe « en mieux » (accueil, pleine place, animations) === */
+/* Le menu du haut ne suit pas la lecture : il reste en haut de page. */
+.barre-haut { position: static; flex-wrap: wrap; }
+.marque { font-family: Orbitron, sans-serif; letter-spacing: .06em; }
+.menu a[aria-current="page"] { color: #fff; border-bottom: 2px solid var(--accent); padding-bottom: 3px; }
+
+/* Conteneur large : le jeu a la pleine place, surtout la carte. */
+.conteneur-large { width: min(1520px, 100% - 2rem); margin-inline: auto; }
+.page-guerre { padding-bottom: 3rem; }
+
+/* Hero d'accueil : halos rouge/gris, grille hologramme, titre qui respire. */
+.hero-jeu {
+    position: relative; overflow: hidden; text-align: center;
+    padding: 4.5rem 1.5rem 3.5rem; border-bottom: 1px solid var(--bordure);
+    background:
+        radial-gradient(circle at 82% 18%, rgba(225,6,0,.26), transparent 52%),
+        radial-gradient(circle at 14% 85%, rgba(199,204,212,.10), transparent 45%),
+        linear-gradient(180deg, #050505, #0b0b0d);
+}
+.hero-jeu::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image:
+        linear-gradient(rgba(225,6,0,.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(225,6,0,.05) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(circle at 50% 40%, #000 30%, transparent 78%);
+}
+.hero-jeu > * { position: relative; }
+.kicker-jeu { color: #ff5040; text-transform: uppercase; letter-spacing: .35em; font-size: .78rem; font-weight: 700; }
+.titre-jeu {
+    font-family: Orbitron, sans-serif; font-weight: 800; line-height: 1.08;
+    font-size: clamp(2.2rem, 6.5vw, 4.4rem); margin: .6rem 0 1rem;
+    background: linear-gradient(180deg, #ffffff, #c7ccd4 55%, #ff5040);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: titre-respire 6s ease-in-out infinite;
+}
+/* Halo du titre qui respire doucement (comme sur ses autres sites). */
+@keyframes titre-respire {
+    0%, 100% { filter: drop-shadow(0 0 6px rgba(225,6,0,.25)); }
+    50% { filter: drop-shadow(0 0 20px rgba(225,6,0,.55)); }
+}
+.accroche-jeu { max-width: 760px; margin: 0 auto 1.6rem; color: var(--texte-doux); font-size: 1.08rem; }
+/* Pastilles de chiffres : 12 factions, 69 héros… */
+.stats-jeu { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin-bottom: 2rem; }
+.stat-jeu {
+    border: 1px solid var(--bordure); border-radius: 999px; padding: .45rem 1rem;
+    background: rgba(17,17,20,.85); color: var(--texte-doux); font-size: .9rem;
+}
+.stat-jeu strong { color: #fff; font-family: Orbitron, sans-serif; }
+
+/* Boutons : soulèvement + reflet qui traverse au survol. */
+.bouton-guerre { position: relative; overflow: hidden; transition: transform .2s ease, box-shadow .2s ease; }
+.bouton-guerre:hover:not(:disabled) { transform: translateY(-2px); }
+.bouton-guerre::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: -70%; width: 45%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent);
+    transform: skewX(-20deg); transition: left .45s ease; pointer-events: none;
+}
+.bouton-guerre:hover:not(:disabled)::after { left: 125%; }
+.bouton-cta { font-size: 1.15rem; padding: 16px 34px; }
+
+/* Cartes de jeux : soulèvement, halo rouge, reflet. */
+.jeux-cartes { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.jeu-carte {
+    position: relative; overflow: hidden; border-radius: 10px; padding: 26px;
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.jeu-carte::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: -80%; width: 50%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.10), transparent);
+    transform: skewX(-20deg); transition: left .55s ease; pointer-events: none;
+}
+.jeu-carte:hover { transform: translateY(-6px); border-color: rgba(225,6,0,.65); box-shadow: 0 18px 40px rgba(0,0,0,.55), 0 0 26px rgba(225,6,0,.22); }
+.jeu-carte:hover::after { left: 130%; }
+.jeu-carte h2 { font-family: Orbitron, sans-serif; margin-bottom: .7rem; }
+.jeu-bientot { opacity: .82; }
+
+/* Sections d'accueil : titre + grille d'étapes. */
+.section-jeu { margin: 2.6rem 0; }
+.section-jeu > h2 { font-family: Orbitron, sans-serif; letter-spacing: .04em; margin-bottom: 1.1rem; }
+.grille-etapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.etape-carte {
+    border: 1px solid var(--bordure); border-radius: 10px; padding: 20px;
+    background: linear-gradient(160deg, #0b0b0d 55%, rgba(225,6,0,.10));
+    transition: transform .25s ease, border-color .25s ease;
+}
+.etape-carte:hover { transform: translateY(-4px); border-color: rgba(225,6,0,.55); }
+.etape-carte .numero {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 38px; height: 38px; border-radius: 50%; margin-bottom: .7rem;
+    border: 1px solid rgba(225,6,0,.7); color: #ff5040;
+    font-family: Orbitron, sans-serif; font-weight: 800;
+}
+.etape-carte h3 { margin-bottom: .45rem; }
+.etape-carte p { color: var(--texte-doux); font-size: .95rem; }
+
+/* Pastilles des 12 factions, chacune à sa couleur. */
+.grille-factions-apercu { display: flex; flex-wrap: wrap; gap: .55rem; }
+.pastille-faction {
+    border: 1px solid var(--couleur-faction, #2e3138); border-radius: 999px;
+    padding: .4rem .95rem; font-size: .9rem; color: var(--texte);
+    background: linear-gradient(160deg, #0b0b0d 55%, color-mix(in srgb, var(--couleur-faction) 18%, #0b0b0d));
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+.pastille-faction:hover { transform: translateY(-2px); box-shadow: 0 0 16px color-mix(in srgb, var(--couleur-faction) 45%, transparent); }
+
+/* Révélation au scroll : le bloc monte en fondu quand il entre dans l'écran. */
+.reveler { opacity: 0; transform: translateY(22px); transition: opacity .6s ease, transform .6s ease; }
+.reveler.visible { opacity: 1; transform: none; }
+
+/* Page jeu : carte plus grande, grille carte/panneau plus large. */
+.guerre-grille { grid-template-columns: minmax(0, 1.65fr) minmax(320px, .9fr); gap: 22px; }
+.carte-guerre { height: min(74vh, 780px); min-height: 540px; }
+.rapport-guerre { margin-top: 22px; }
+.journal-guerre { height: 340px; }
+
+/* Barre d'actions de guerre collée en haut pendant le jeu : Fin du tour toujours atteignable. */
+.barre-actions-guerre {
+    position: sticky; top: 0; z-index: 55;
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding: 10px 0; background: rgba(5,5,5,.94); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--bordure);
+}
+.barre-actions-guerre .bouton-fin-tour { margin-left: auto; }
+
+/* Cartes de choix (modes, factions, héros) : soulèvement au survol. */
+.carte-faction-guerre, .carte-mode-guerre, .carte-heros {
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.carte-faction-guerre:hover, .carte-mode-guerre:hover, .carte-heros:hover { transform: translateY(-3px); }
+
+/* Téléphone : une colonne, carte haute mais lisible, boutons pleine largeur. */
+@media (max-width: 900px) {
+    .guerre-grille { grid-template-columns: 1fr; }
+    .carte-guerre { height: 68vh; min-height: 460px; }
+}
+@media (max-width: 720px) {
+    .conteneur-large { width: calc(100% - 1.2rem); }
+    .hero-jeu { padding: 3rem 1rem 2.4rem; }
+    .jeux-cartes, .grille-etapes { grid-template-columns: 1fr; }
+    .carte-guerre { height: 62vh; min-height: 420px; }
+    .barre-actions-guerre .bouton-guerre { flex: 1 1 auto; }
+    .barre-actions-guerre .bouton-fin-tour { margin-left: 0; }
+    .bouton-cta { width: 100%; }
+}
+
+/* Respecte le réglage « moins d'animations » du téléphone/ordinateur. */
+@media (prefers-reduced-motion: reduce) {
+    .titre-jeu { animation: none; }
+    .reveler { opacity: 1; transform: none; transition: none; }
+    .jeu-carte, .etape-carte, .bouton-guerre { transition: none; }
+}
