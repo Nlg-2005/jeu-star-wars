@@ -381,6 +381,7 @@ let herosChoisi = null;
 let enBataille = false;
 let phaseBataille = null; // "arrivees" (debut de tour) ou "tour" (attaque / fin de tour deja lancee)
 let finTourEnFile = false; // clic Fin du tour pendant une bataille d'arrivees : execute juste apres
+let descendreRapportApresSequence = false; // Fin du tour / offensive : on descend au rapport a la fin
 let messageFinTourAffiche = false;
 let renfortFaitCeTour = false; // un renforcement par tour, puis Fin du tour pour valider
 
@@ -418,10 +419,28 @@ async function terminerSequenceBataille() {
   const enFile = finTourEnFile;
   finTourEnFile = false;
   afficherTout();
-  if (enFile && etat && !etat.fini) await terminerTourSansAttaquer();
+  if (enFile && etat && !etat.fini) { await terminerTourSansAttaquer(); return; }
+  // Seul defilement automatique en partie, demande par Nicolas : apres
+  // Fin du tour ou une offensive, une fois cinematiques et tour IA termines,
+  // l'ecran descend en douceur vers le rapport de bataille.
+  if (descendreRapportApresSequence) {
+    descendreRapportApresSequence = false;
+    descendreVersRapport();
+  }
+}
+// Descente douce vers le rapport (ou l'ecran de fin si la guerre est finie).
+// Mouvement reduit demande : saut direct, sans animation.
+function descendreVersRapport() {
+  const cible = etat && etat.fini && $("ecran-fin") && !$("ecran-fin").hidden
+    ? $("ecran-fin") : $("rapport-guerre");
+  if (!cible) return;
+  requestAnimationFrame(() => {
+    cible.scrollIntoView({ behavior: mouvementReduit() ? "auto" : "smooth", block: "start" });
+  });
 }
 async function terminerTourSansAttaquer() {
   if (!etat || enBataille || etat.fini) return;
+  descendreRapportApresSequence = true;
   journal(`⏭ Fin du tour ${etat.tour} pour ${etiquetteCamp(indexActif())} : les positions sont tenues, les vaisseaux réparés, le revenu des planètes encaissé et les flottes en transit avancent.`, "journal-evenement");
   noterHistorique(`⏭ ${etiquetteCamp(indexActif())} termine le tour ${etat.tour} sans attaquer.`, "journal-evenement");
   debutBataille("tour");
@@ -2962,6 +2981,7 @@ if (typeof document !== "undefined") {
   });
   $("bouton-attaquer").addEventListener("click", async () => {
     if (!cible || enBataille) return;
+    descendreRapportApresSequence = true;
     debutBataille("tour"); afficherTout();
     try {
       await lancerFlotte(indexActif(), true, { cible });

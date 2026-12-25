@@ -1893,3 +1893,155 @@ html, body { overflow-anchor: none; }
 
 /* Pendant la video, les animations de la page derriere sont en pause. */
 .cine-active *, .cine-active *::before, .cine-active *::after { animation-play-state: paused !important; }
+
+/* === FINITION CSS (25 dec. 2026 : « soigne le CSS ») ===
+   Derniere passe, elle gagne sur les regles du dessus : espacements reguliers,
+   cartes et panneaux propres, boutons lisibles dans tous leurs etats, journal
+   aere. DA inchangee : noir, rouge, gris acier, hologramme. La carte pleine
+   largeur et la cinematique ne sont pas touchees. */
+
+/* Le rapport arrive sous la barre d'actions collee, pas cache dessous. */
+.rapport-guerre, .ecran-fin { scroll-margin-top: 84px; }
+
+/* Focus clavier bien visible partout (Tab). */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 3px solid #facc15; outline-offset: 3px; border-radius: 6px;
+}
+
+/* Barre du haut : liens en pastilles, survol doux, page courante soulignee. */
+.barre-haut { padding: 14px clamp(14px, 3vw, 34px); border-bottom: 1px solid var(--bordure);
+    background: linear-gradient(180deg, rgba(225,6,0,.10), rgba(5,5,5,.96) 55%); }
+.menu { gap: 6px; }
+.menu a { padding: 8px 14px; border-radius: 999px; transition: background .2s ease, color .2s ease; }
+.menu a:hover { background: rgba(225,6,0,.16); color: #fff; }
+.menu a[aria-current="page"] { background: rgba(225,6,0,.20); color: #fff; }
+
+/* Accueil : hero un peu plus aere, cartes et etapes avec ombre propre. */
+.hero-jeu { padding: 5rem 1.5rem 4rem; }
+.accroche-jeu { line-height: 1.75; }
+.stat-jeu { padding: .55rem 1.15rem; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+.section-jeu { margin: 3.2rem 0; }
+.section-jeu > h2 { padding-bottom: .55rem; border-bottom: 2px solid rgba(225,6,0,.65); }
+.jeu-carte, .etape-carte { border-radius: 14px; box-shadow: 0 14px 34px rgba(0,0,0,.45); }
+.jeu-carte p, .etape-carte p { line-height: 1.7; }
+.pastille-faction { padding: .5rem 1.05rem; }
+
+/* Boutons du jeu : taille tactile, coins doux, etats nets. */
+.bouton-guerre { min-height: 48px; padding: 12px 22px; border-radius: 10px;
+    font-weight: 700; letter-spacing: .02em; line-height: 1.25;
+    box-shadow: 0 8px 22px rgba(0,0,0,.40); }
+.bouton-guerre:active:not(:disabled) { transform: translateY(0) scale(.99); }
+.bouton-guerre:disabled { opacity: .42; filter: saturate(.35); cursor: not-allowed;
+    box-shadow: none; transform: none; }
+.bouton-grand { padding: 16px 24px; font-size: 1.12rem; border-radius: 12px; }
+.bouton-secondaire:hover:not(:disabled) { border-color: rgba(225,6,0,.7); color: #fff; }
+/* Lancer l'offensive actif : rouge plein qui attire l'oeil ; grise = raison dessous. */
+#bouton-attaquer:not(:disabled) {
+    background: linear-gradient(180deg, #ff2a1f, #c10500); border: 2px solid #ff6b5e; color: #fff;
+    box-shadow: 0 10px 28px rgba(225,6,0,.40); }
+#bouton-attaquer:not(:disabled):hover { filter: brightness(1.10); }
+/* Fin du tour : dore, impossible a rater, dans la barre collee comme dans le panneau. */
+.bouton-fin-tour { border-radius: 12px; font-size: 1.08rem;
+    box-shadow: 0 10px 28px rgba(250,204,21,.38), inset 0 1px 0 rgba(255,255,255,.55); }
+.bouton-fin-tour:disabled { opacity: .45; box-shadow: none; }
+
+/* Pastilles de choix (tactique, flotte, difficulte) : alignees, choisi bien marque. */
+.rangee-boutons { display: flex; flex-wrap: wrap; gap: 9px; }
+.bouton-choix { min-height: 46px; padding: 10px 18px; line-height: 1.25;
+    transition: transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.bouton-choix:hover:not(:disabled) { transform: translateY(-2px); border-color: rgba(225,6,0,.7); }
+.bouton-choix.choisi { box-shadow: 0 8px 22px rgba(225,6,0,.38), inset 0 1px 0 rgba(255,255,255,.35); }
+.bouton-choix:disabled { opacity: .42; cursor: not-allowed; transform: none; }
+
+/* Cartes de choix (modes, factions, heros) : fond degrade, ombre, choisi encadre. */
+.carte-mode-guerre, .carte-faction-guerre, .carte-heros {
+    border-radius: 12px; box-shadow: 0 10px 26px rgba(0,0,0,.42); line-height: 1.5; }
+.carte-heros { padding: 12px 14px; gap: 3px; }
+.carte-heros:disabled { cursor: not-allowed; }
+
+/* Haut de l'ecran de guerre : domination, conseil et jauges en panneaux reguliers. */
+.domination-guerre, .jauges-guerre, .conseil-stratege {
+    border-radius: 12px; box-shadow: 0 10px 26px rgba(0,0,0,.40); }
+.domination-guerre { padding: 14px 18px; }
+.domination-barre { height: 20px; box-shadow: inset 0 2px 6px rgba(0,0,0,.55); }
+.conseil-stratege { margin-top: 14px; padding: 13px 16px; line-height: 1.6; }
+.jauges-guerre { margin: 14px 0; padding: 14px 18px; gap: 8px 24px; line-height: 1.55; }
+
+/* Panneau de commande sous la carte : sections espacees, titres Orbitron soulignes. */
+.panneau-guerre { border-radius: 14px; padding: 26px;
+    background: linear-gradient(165deg, #101014 55%, rgba(225,6,0,.08));
+    box-shadow: 0 16px 40px rgba(0,0,0,.50); }
+.panneau-guerre h3 { margin: 1.35rem 0 .65rem; font-size: 1.02rem; text-transform: uppercase;
+    padding-bottom: .4rem; border-bottom: 1px solid rgba(225,6,0,.45); }
+.panneau-guerre h3:first-of-type { margin-top: 1rem; }
+.cible-info { border-radius: 10px; padding: 13px 15px; line-height: 1.65; }
+.selection-attaque { padding: 12px 14px; }
+.raison-attaque { padding: 12px 14px; }
+.aide-fin-tour { margin-top: 12px; color: var(--texte-doux); line-height: 1.65; font-size: .96rem; }
+.legende-guerre, .aide-carte-guerre { line-height: 1.65; color: var(--texte-doux); padding: 4px 2px; }
+
+/* Rapport de guerre : grand panneau, journal aere, couleurs par type d'evenement. */
+.rapport-guerre { margin-top: 26px; padding: 24px 26px; border: 1px solid var(--bordure);
+    border-radius: 14px; background: linear-gradient(165deg, #0d0d10 55%, rgba(225,6,0,.06));
+    box-shadow: 0 16px 40px rgba(0,0,0,.50); }
+.rapport-guerre h3 { margin: .4rem 0 .8rem; font-size: 1.05rem; text-transform: uppercase;
+    padding-bottom: .45rem; border-bottom: 1px solid rgba(225,6,0,.45); }
+.journal-guerre, .historique-guerre { border-radius: 12px; padding: 18px 20px;
+    box-shadow: inset 0 2px 14px rgba(0,0,0,.65); scrollbar-width: thin;
+    scrollbar-color: #3f3f46 #0b0b0d; }
+.journal-guerre p, .historique-guerre p { margin: 0 0 9px; padding: 7px 10px;
+    border-radius: 8px; line-height: 1.6; overflow-wrap: anywhere; }
+.journal-guerre p:nth-child(even), .historique-guerre p:nth-child(even) {
+    background: rgba(255,255,255,.028); }
+.journal-guerre .journal-titre, .historique-guerre .journal-titre {
+    background: rgba(250,204,21,.10); border-left: 4px solid #facc15; }
+.journal-guerre .journal-victoire, .historique-guerre .journal-victoire {
+    background: rgba(74,222,128,.10); border-left: 4px solid #4ade80; }
+.journal-guerre .journal-defaite, .historique-guerre .journal-defaite {
+    background: rgba(255,80,64,.10); border-left: 4px solid #ff5040; }
+.journal-guerre .journal-evenement, .historique-guerre .journal-evenement {
+    color: #7dd3fc; font-style: normal; }
+.journal-guerre .journal-pouvoir, .historique-guerre .journal-pouvoir {
+    background: rgba(250,204,21,.08); border-left: 4px solid #facc15; }
+.journal-guerre .journal-mort, .historique-guerre .journal-mort {
+    background: rgba(248,113,113,.12); border-left: 4px solid #f87171; }
+
+/* Regles et ecrans de passage/fin : cartes regulieres, texte aere. */
+.regle-carte { border-radius: 12px; padding: 20px 22px; box-shadow: 0 10px 26px rgba(0,0,0,.42);
+    line-height: 1.65; }
+.regle-carte p, .regle-carte li { line-height: 1.65; }
+.passage-carte, .ecran-fin { border-radius: 14px; box-shadow: 0 18px 44px rgba(0,0,0,.55); }
+.pied-page { margin-top: 3rem; padding: 2rem 1rem 2.4rem; border-top: 1px solid var(--bordure);
+    line-height: 1.7; }
+
+/* Telephone : aucun debordement, boutons tactiles, panneaux compacts mais aeres. */
+@media (max-width: 720px) {
+    .barre-haut { padding: 10px 12px; }
+    .hero-jeu { padding: 3.2rem 1rem 2.6rem; }
+    .section-jeu { margin: 2.2rem 0; }
+    .jeu-carte, .etape-carte { padding: 20px; }
+    .panneau-guerre { padding: 18px 14px; }
+    .rapport-guerre { padding: 18px 14px; }
+    .journal-guerre, .historique-guerre { padding: 13px 12px; }
+    .journal-guerre { height: 320px; }
+    .jauges-guerre, .domination-guerre { padding: 12px 14px; }
+    .bouton-guerre { min-height: 50px; }
+    .rangee-boutons .bouton-choix { flex: 1 1 42%; }
+    .barre-actions-guerre { gap: 8px; padding: 8px 0; }
+    .rapport-guerre, .ecran-fin { scroll-margin-top: 132px; }
+}
+@media (max-width: 380px) {
+    .stat-jeu { padding: .45rem .8rem; font-size: .84rem; }
+    .rangee-boutons .bouton-choix { flex-basis: 100%; }
+    .panneau-guerre h3, .rapport-guerre h3 { font-size: .95rem; }
+}
+
+/* Mouvement reduit : plus d'animations ni de defilement anime. */
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .bouton-guerre, .bouton-choix, .carte-mode-guerre, .carte-faction-guerre,
+    .carte-heros, .jeu-carte, .etape-carte, .pastille-faction { transition: none; }
+    .bouton-guerre:hover:not(:disabled), .bouton-choix:hover:not(:disabled),
+    .jeu-carte:hover, .etape-carte:hover { transform: none; }
+    .journal-guerre p { animation: none; }
+}
