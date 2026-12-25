@@ -800,7 +800,7 @@ function sauvegarderPartie() {
   if (typeof localStorage === "undefined" || !etat || etat.fini) return;
   try {
     const data = {
-      version:7, renfortFaitCeTour:!!renfortFaitCeTour, mode:etat.mode, joueurActif:etat.joueurActif, flottesTransit:etat.flottesTransit || [], prochainIdFlotte:etat.prochainIdFlotte || 1,
+      version:8, renfortFaitCeTour:!!renfortFaitCeTour, mode:etat.mode, joueurActif:etat.joueurActif, flottesTransit:etat.flottesTransit || [], prochainIdFlotte:etat.prochainIdFlotte || 1,
       factionId:etat.camps[0].faction.id, factionEnnemieId:etat.camps[1].faction.id,
       difficulteId:difficulteChoisie.id, tour:etat.tour, batailles:etat.batailles,
       camps:etat.camps.map(c => ({ flotte:c.flotte, moral:c.moral, credits:c.credits,
@@ -835,6 +835,17 @@ function afficherReprise() {
   const zone = $("reprise-partie");
   if (!zone) return;
   const data = lireSauvegarde();
+  // Sauvegardes d'avant la correction du clic planete / des tours bloques :
+  // elles peuvent contenir un etat coince, on les efface tout seul avec un mot clair.
+  let brutPresent = false;
+  try { brutPresent = !!localStorage.getItem(CLE_SAUVEGARDE); } catch (e) {}
+  if (brutPresent && (!data || !(data.version >= 8))) {
+    try { localStorage.removeItem(CLE_SAUVEGARDE); } catch (e) {}
+    zone.hidden = false;
+    zone.innerHTML = `<strong>Ancienne sauvegarde effacée</strong>
+      <span>Ta partie sauvegardée venait d'une version cassée du jeu (tours bloqués), elle a été effacée automatiquement pour repartir propre. Choisis ton mode ci-dessous et lance une nouvelle guerre : tout fonctionne maintenant.</span>`;
+    return;
+  }
   if (!data || !FACTIONS.some(f => f.id === data.factionId) || !Number.isFinite(data.tour) || data.tour < 1 || !Array.isArray(data.planetes) || data.planetes.length < 10) { zone.hidden = true; zone.innerHTML = ""; return; }
   const f = FACTIONS.find(x => x.id === data.factionId);
   const rival = FACTIONS.find(x => x.id === data.factionEnnemieId) || FACTIONS.find(x => x.id === f.rival);
@@ -1060,9 +1071,12 @@ function brancherZoomGuerre() {
     zoomerGuerre(1.6, e.clientX - rect.left, e.clientY - rect.top);
   });
   carte.addEventListener("pointerdown", e => {
-    try { carte.setPointerCapture(e.pointerId); } catch (err) {}
+    // Pas de setPointerCapture ici : il detournerait le clic vers la carte et
+    // le bouton planete ne recevrait jamais le clic (planete impossible a choisir).
+    // La capture ne se fait que quand un vrai glisser/pincement commence.
     doigtsCarte.set(e.pointerId, e);
     if (doigtsCarte.size === 2) {
+      try { carte.setPointerCapture(e.pointerId); } catch (err) {}
       const [a, b] = [...doigtsCarte.values()];
       distanceDoigtsCarte = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
       glissementCarte = null;
@@ -1084,7 +1098,10 @@ function brancherZoomGuerre() {
     }
     if (!glissementCarte) return;
     const dx = e.clientX - glissementCarte.x, dy = e.clientY - glissementCarte.y;
-    if (Math.hypot(dx, dy) > 6) { glissementCarte.bouge = true; clicSupprimeCarte = true; }
+    if (Math.hypot(dx, dy) > 6 && !glissementCarte.bouge) {
+      glissementCarte.bouge = true; clicSupprimeCarte = true;
+      try { carte.setPointerCapture(e.pointerId); } catch (err) {} // vrai glisser : on garde le pointeur
+    }
     if (glissementCarte.bouge) {
       vueGuerre.x = glissementCarte.vueX + dx;
       vueGuerre.y = glissementCarte.vueY + dy;
