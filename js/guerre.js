@@ -1662,19 +1662,19 @@ async function resoudreArrivees(indexCamp) {
 // Couleurs : tout vient de faction.couleur (carte/pastilles/panneau), aucune
 // couleur de tir separee : coque, bandeau, tirs, bouclier, moteurs, nebuleuse.
 const IDENTITES_CINEMA = {
-  "republique":{ forme:"venator", vaisseau:"croiseurs Venator" },
-  "separatistes":{ forme:"vautour", vaisseau:"chasseurs vautours" },
-  "empire":{ forme:"destroyer", vaisseau:"destroyers stellaires" },
-  "rebelles":{ forme:"xwing", vaisseau:"X-wing" },
-  "nouvelle-republique":{ forme:"t70", vaisseau:"X-wing T-70" },
-  "premier-ordre":{ forme:"tiefo", vaisseau:"chasseurs TIE/fo" },
-  "resistance":{ forme:"awing", vaisseau:"A-wing de la Résistance" },
-  "mandaloriens":{ forme:"gantelet", vaisseau:"vaisseaux mandaloriens" },
-  "hutts":{ forme:"barge", vaisseau:"barges des Hutts" },
-  "aube-ecarlate":{ forme:"yacht", vaisseau:"yachts de Crimson Dawn" },
-  "pyke":{ forme:"convoi", vaisseau:"convois d'épice blindés" },
-  "soleil-noir":{ forme:"dague", vaisseau:"vaisseaux du Soleil Noir" },
-  "neutre":{ forme:"milice", vaisseau:"milices locales" }
+  "republique":{ forme:"venator", vaisseau:"croiseurs Venator et chasseurs ARC-170" },
+  "separatistes":{ forme:"vautour", vaisseau:"vaisseaux-mères Lucrehulk et chasseurs vautours" },
+  "empire":{ forme:"destroyer", vaisseau:"destroyers stellaires et chasseurs TIE" },
+  "rebelles":{ forme:"xwing", vaisseau:"croiseurs Mon Calamari et X-wing" },
+  "nouvelle-republique":{ forme:"t70", vaisseau:"croiseurs Starhawk et X-wing T-70" },
+  "premier-ordre":{ forme:"tiefo", vaisseau:"destroyers Resurgent et chasseurs TIE/fo" },
+  "resistance":{ forme:"awing", vaisseau:"croiseurs Raddus et A-wing" },
+  "mandaloriens":{ forme:"gantelet", vaisseau:"Kom'rk et chasseurs Fang" },
+  "hutts":{ forme:"barge", vaisseau:"barges de cartel des Hutts" },
+  "aube-ecarlate":{ forme:"yacht", vaisseau:"yachts type First Light" },
+  "pyke":{ forme:"convoi", vaisseau:"convois d'épice blindés et escorteurs" },
+  "soleil-noir":{ forme:"dague", vaisseau:"StarViper du Soleil Noir" },
+  "neutre":{ forme:"milice", vaisseau:"cargos et intercepteurs de milice" }
 };
 let cinematiqueEnCours = false;
 
@@ -1687,118 +1687,410 @@ function melange(hexA, hexB, f) { const a = rgbHex(hexA), b = rgbHex(hexB);
   return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(",")})`; }
 function rgbaHex(hex, alpha) { const [r,g,b] = rgbHex(hex); return `rgba(${r},${g},${b},${alpha})`; }
 
-// Silhouettes par faction, nez vers +x, boite environ 80x52.
-function coquesForme(forme) {
-  switch (forme) {
-    case "venator": return [[[40,0],[10,-14],[-28,-20],[-36,-7],[-22,0],[-36,7],[-28,20],[10,14]],
-      [[-6,-8],[8,-8],[12,0],[8,8],[-6,8],[-12,0]]];
-    case "vautour": return [[[30,0],[4,-8],[-18,-26],[-10,-5],[-26,0],[-10,5],[-18,26],[4,8]],
-      [[16,0],[2,-6],[-8,0],[2,6]]];
-    case "destroyer": return [[[44,0],[-32,-23],[-22,0],[-32,23]],
-      [[6,-9],[-18,-13],[-24,0],[-18,13],[6,9],[16,0]]];
-    case "xwing": case "t70": return [[[36,0],[6,-5],[-16,-5],[-20,0],[-16,5],[6,5]],
-      [[0,-5],[-24,-28],[-14,-28],[8,-6]], [[0,5],[-24,28],[-14,28],[8,6]],
-      [[-6,-5],[-26,-16],[-20,-14],[-2,-5]], [[-6,5],[-26,16],[-20,14],[-2,5]]];
-    case "tiefo": return [[[-22,-28],[-10,-20],[-10,20],[-22,28],[-28,0]],
-      [[22,-28],[10,-20],[10,20],[22,28],[28,0]], [[-10,-4],[10,-4],[10,4],[-10,4]]];
-    case "awing": return [[[38,0],[-6,-7],[-28,-22],[-18,0],[-28,22],[-6,7]],
-      [[14,-4],[-10,-4],[-16,0],[-10,4],[14,4]]];
-    case "gantelet": return [[[34,0],[10,-9],[-12,-9],[-22,-30],[-8,-30],[2,-11],[2,11],[-8,30],[-22,30],[-12,9],[10,9]],
-      [[16,-5],[-4,-5],[-10,0],[-4,5],[16,5]]];
-    case "barge": return [[[36,-9],[36,9],[14,19],[-32,14],[-40,0],[-32,-14],[14,-19]],
-      [[20,-10],[-16,-12],[-24,0],[-16,12],[20,10]]];
-    case "yacht": return [[[44,0],[12,-6],[-34,-16],[-24,0],[-34,16],[12,6]],
-      [[24,-3],[-8,-4],[-16,0],[-8,4],[24,3]]];
-    case "convoi": return [[[30,-13],[30,13],[-26,13],[-26,-13]],
-      [[-26,-8],[-42,-16],[-42,16],[-26,8]], [[30,-8],[42,-4],[42,4],[30,8]]];
-    case "dague": return [[[46,0],[2,-7],[-16,-24],[-10,0],[-16,24],[2,7]],
-      [[20,-3],[-6,-4],[-12,0],[-6,4],[20,3]]];
-    default: return [[[30,0],[-16,-15],[-8,0],[-16,15]],
-      [[12,-5],[-8,-6],[-14,0],[-8,6],[12,5]]]; // milice
-  }
-}
-
-// Un vaisseau detaille : coque degradee, panneaux, superstructure, fenetres,
-// moteurs lumineux, bandeau aux couleurs de la faction, ombre portee.
+// Vaisseaux refaits (demande de Nicolas) : vue 3/4 legerement plongeante,
+// proportions credibles, capital + chasseur propres a chaque faction.
+// Coques realistes (gris, organique, sombre...) et accents exactement a la
+// couleur de la faction du jeu. Nez vers +x, boite environ 116x76.
 function dessinerVaisseauCinema(ctx, v, camp, idt, t, lumiere) {
-  const forme = idt.forme, coques = coquesForme(forme);
-  ctx.save(); ctx.translate(v.x, v.y); ctx.rotate(v.angle); ctx.scale(v.taille / 80, v.taille / 80);
+  const forme = idt.forme, capital = (v.rang ?? 0) < 2;
+  const acc = camp.couleur;
+  const accClair = melange(acc, "#ffffff", .45), accSombre = melange(acc, "#000000", .45);
+  ctx.save(); ctx.translate(v.x, v.y); ctx.rotate(v.angle);
+  const ech = v.taille / 80 * (capital ? 1.04 : 1.05);
+  ctx.scale(ech, ech);
+  // --- Outils de dessin ---
   const chemin = pts => { ctx.beginPath();
     pts.forEach((p,i)=> i ? ctx.lineTo(p[0],p[1]) : ctx.moveTo(p[0],p[1])); ctx.closePath(); };
-  // Ombre portee, opposee a la lumiere de la planete.
-  ctx.save(); ctx.translate(lumiere.x * 7, lumiere.y * 7);
-  ctx.fillStyle = "rgba(0,0,0,.38)";
-  coques.forEach(pts => { chemin(pts); ctx.fill(); }); ctx.restore();
-  // Trainee des moteurs (derriere, -x), scintillante.
-  const flick = 0.75 + 0.25 * Math.sin(t * 31 + v.graine * 17);
-  const trainee = ctx.createLinearGradient(-34, 0, -34 - 46 * flick, 0);
-  trainee.addColorStop(0, rgbaHex(camp.couleur, .55)); trainee.addColorStop(1, rgbaHex(camp.couleur, 0));
-  ctx.fillStyle = trainee;
-  [[-9],[0],[9]].forEach(([dy]) => { ctx.beginPath();
-    ctx.moveTo(-30, dy - 3.2); ctx.lineTo(-34 - 46 * flick, dy); ctx.lineTo(-30, dy + 3.2);
-    ctx.closePath(); ctx.fill(); });
-  // Coques : degrade vertical clair (cote lumiere) -> sombre, teinte faction.
-  const base = melange(camp.couleur, "#8d99ab", .26);
-  coques.forEach((pts, ci) => {
-    const g = ctx.createLinearGradient(0, -26, 0, 26);
-    g.addColorStop(0, melange(base, "#ffffff", .3));
-    g.addColorStop(.45, base); g.addColorStop(1, melange(camp.couleur, "#05070d", .55));
-    chemin(pts); ctx.fillStyle = g; ctx.fill();
-    ctx.strokeStyle = "rgba(0,0,0,.65)"; ctx.lineWidth = 1.6; ctx.stroke();
-    // Lignes de panneaux et structure, decoupees dans la coque.
-    ctx.save(); chemin(pts); ctx.clip();
-    ctx.strokeStyle = "rgba(10,14,22,.45)"; ctx.lineWidth = 1;
-    for (let lx = -36; lx <= 40; lx += 11) { ctx.beginPath();
-      ctx.moveTo(lx + (ci * 3) % 5, -28); ctx.lineTo(lx - 6, 28); ctx.stroke(); }
-    for (let ly = -18; ly <= 18; ly += 9) { ctx.beginPath();
-      ctx.moveTo(-44, ly); ctx.lineTo(46, ly + (ly > 0 ? 3 : -3)); ctx.stroke(); }
-    // Bandeau de faction le long de l'axe.
-    if (ci === 0) { ctx.fillStyle = camp.couleur;
-      ctx.fillRect(-40, -3.8, 86, 7.6);
-      if (camp.lisere) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.4;
-        ctx.strokeRect(-40, -3.8, 86, 7.6); } }
-    // Reflet speculaire fin le long du bord eclaire (teinte faction claire).
-    ctx.strokeStyle = melange(camp.couleur, "#ffffff", .72); ctx.lineWidth = 1.3;
-    ctx.beginPath(); ctx.moveTo(-34, -3.8); ctx.lineTo(40, -3.8); ctx.stroke();
-    // Reflet de lumiere sur le bord eclaire.
-    const reflet = ctx.createLinearGradient(0, -28, 0, 6);
-    reflet.addColorStop(0, "rgba(255,255,255,.34)"); reflet.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = reflet; ctx.fillRect(-46, -28, 92, 34);
-    ctx.restore();
-  });
-  // Superstructure / tour de commandement selon la forme.
-  ctx.fillStyle = melange(camp.couleur, "#2b3444", .32);
-  ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 1.2;
-  const boite = (x,y,w,h) => { ctx.beginPath(); ctx.rect(x,y,w,h); ctx.fill(); ctx.stroke(); };
-  if (forme === "destroyer") { boite(-24,-4,20,8); boite(-26,-13,5,26);
-    [-11,11].forEach(dy => { ctx.beginPath(); ctx.arc(-23,dy,4.4,0,7); ctx.fill(); ctx.stroke(); }); }
-  else if (forme === "venator") { boite(-14,-11,6,22); boite(-18,-13,14,4); boite(-18,9,14,4); }
-  else if (forme === "tiefo") { ctx.beginPath(); ctx.arc(0,0,10.5,0,7);
-    const g = ctx.createRadialGradient(-4,-4,2,0,0,11);
-    g.addColorStop(0, melange(camp.couleur,"#ffffff",.55)); g.addColorStop(1, melange(camp.couleur,"#000000",.5)); ctx.fillStyle = g; ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(3,0,4.6,0,7); ctx.fillStyle = "#0b0f16"; ctx.fill(); }
-  else if (forme === "barge") { ctx.beginPath(); ctx.arc(0,0,11,0,7);
-    const g = ctx.createRadialGradient(-4,-5,2,0,0,12);
-    g.addColorStop(0, melange(camp.couleur,"#ffffff",.5)); g.addColorStop(1, melange(camp.couleur,"#000000",.55));
-    ctx.fillStyle = g; ctx.fill(); ctx.stroke(); }
-  else if (forme === "convoi") { [-18,-2,14].forEach(x => boite(x,-11,13,22)); }
-  else { boite(-8,-4.5,18,9); } // cockpit / passerelle generique
-  // Fenetres et lumieres de bord, qui clignotent doucement.
-  ctx.fillStyle = melange(camp.couleur, "#ffffff", .68);
-  for (let i = 0; i < 7; i++) { const fx = -24 + i * 8;
-    if ((i + Math.floor(t * 2 + v.graine * 9)) % 5 === 0) continue;
-    ctx.fillRect(fx, -1.1, 2.6, 2.2); }
-  [[-16,-16],[ -16,16]].forEach(([fx,fy], i) => {
-    ctx.globalAlpha = .45 + .55 * Math.abs(Math.sin(t * 3.4 + i * 2.1 + v.graine * 7));
-    ctx.fillStyle = camp.couleur;
-    ctx.beginPath(); ctx.arc(fx, fy, 2.1, 0, 7); ctx.fill(); });
+  const poly = (pts, rempl, trait) => { chemin(pts); ctx.fillStyle = rempl; ctx.fill();
+    if (trait !== false) { ctx.strokeStyle = "rgba(4,6,12,.72)"; ctx.lineWidth = 1.3; ctx.stroke(); } };
+  // Polygone ombre : degrade du bord eclaire (haut) vers le bord sombre (bas).
+  const polyOmbre = (pts, clair, sombre) => {
+    const ys = pts.map(p=>p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, clair); g.addColorStop(.55, melange(clair, sombre, .45)); g.addColorStop(1, sombre);
+    poly(pts, g); };
+  const ligne = (x1,y1,x2,y2,coul,larg) => { ctx.strokeStyle = coul; ctx.lineWidth = larg || 1.1;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); };
+  const ell = (x,y,rx,ry,rempl,rot) => { ctx.beginPath();
+    ctx.ellipse(x,y,rx,ry,rot||0,0,7); ctx.fillStyle = rempl; ctx.fill();
+    ctx.strokeStyle = "rgba(4,6,12,.6)"; ctx.lineWidth = 1.1; ctx.stroke(); };
+  const circ = (x,y,r,rempl) => ell(x,y,r,r,rempl);
+  // Panneaux : lignes fines decoupees dans une coque.
+  const panneaux = (pts, pas) => { ctx.save(); chemin(pts); ctx.clip();
+    ctx.strokeStyle = "rgba(8,12,20,.34)"; ctx.lineWidth = .8;
+    for (let lx = -58; lx <= 60; lx += (pas||10)) { ctx.beginPath();
+      ctx.moveTo(lx, -42); ctx.lineTo(lx - 9, 42); ctx.stroke(); }
+    for (let ly = -34; ly <= 34; ly += 8) { ctx.beginPath();
+      ctx.moveTo(-62, ly); ctx.lineTo(62, ly + 4); ctx.stroke(); }
+    // Reflet de lumiere sur le haut de la coque.
+    const r = ctx.createLinearGradient(0,-40,0,4);
+    r.addColorStop(0,"rgba(255,255,255,.30)"); r.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.fillStyle = r; ctx.fillRect(-62,-42,124,46);
+    ctx.restore(); };
+  // Rangee de fenetres eclairees.
+  const fenetres = (x0,x1,y,n) => { ctx.fillStyle = "rgba(255,240,200,.92)";
+    for (let i=0;i<n;i++) { const x = x0 + (x1-x0)*(n<2?0:i/(n-1));
+      if ((i + Math.floor(v.graine*7)) % 6 === 5) continue;
+      ctx.fillRect(x, y, 2.1, 1.5); } };
+  // Moteur : tuyere + lueur + trainee scintillante vers -x.
+  const flick = .8 + .2 * Math.sin(t*29 + v.graine*19);
+  const moteur = (x,y,r,coul) => { const c = coul || acc;
+    const tr = ctx.createLinearGradient(x,0,x-34*flick,0);
+    tr.addColorStop(0, rgbaHex(c,.6)); tr.addColorStop(1, rgbaHex(c,0));
+    ctx.fillStyle = tr; ctx.beginPath();
+    ctx.moveTo(x, y-r*.75); ctx.lineTo(x-34*flick, y); ctx.lineTo(x, y+r*.75);
+    ctx.closePath(); ctx.fill();
+    ell(x,y,r*.72,r,"#232a36");
+    const g = ctx.createRadialGradient(x-1,y,0,x-1,y,r*1.7*flick);
+    g.addColorStop(0,"rgba(255,255,255,.96)"); g.addColorStop(.4, rgbaHex(c,.9));
+    g.addColorStop(1, rgbaHex(c,0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x-1,y,r*1.7*flick,0,7); ctx.fill(); };
+  const lisere = pts => { if (!camp.lisere) return;
+    chemin(pts); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6; ctx.stroke(); };
+  // Ombre portee douce sous le vaisseau.
+  ctx.save(); ctx.translate(lumiere.x*6, 10 + lumiere.y*4);
+  ctx.fillStyle = "rgba(0,0,0,.34)";
+  ctx.beginPath(); ctx.ellipse(0,0,capital?52:36,capital?15:11,0,0,7); ctx.fill(); ctx.restore();
+
+  // ================= CAPITAL =================
+  if (capital) {
+    if (forme === "destroyer" || forme === "tiefo") { // destroyer / Resurgent
+      const sombre = forme === "tiefo";
+      const haut = sombre ? "#5b6472" : "#c9d1dc", bas = sombre ? "#20262f" : "#5d6774";
+      const coque = [[60,2],[6,-13],[-40,-27],[-47,-14],[-40,4],[-47,20],[-38,30],[4,17]];
+      const flanc = [[60,2],[4,17],[-38,30],[-34,38],[8,26],[52,11]];
+      polyOmbre(flanc, melange(bas,"#000000",.1), melange(bas,"#000000",.55)); // flanc sombre
+      polyOmbre(coque, haut, bas); panneaux(coque, 9);
+      // Terrasses decalees vers l'arriere.
+      polyOmbre([[34,0],[2,-9],[-30,-18],[-34,-6],[-30,6],[-32,16],[0,11]], melange(haut,"#ffffff",.12), bas);
+      polyOmbre([[14,-1],[-8,-7],[-30,-12],[-32,-3],[-30,7],[-10,7]], melange(haut,"#ffffff",.2), melange(bas,"#ffffff",.08));
+      // Tranchee laterale + liseres faction le long des aretes.
+      ligne(56,4,-38,27,accSombre,2.4); ligne(56,0,-40,-24,acc,2.2);
+      ligne(30,-4,-28,13,"rgba(10,14,22,.5)",1.4);
+      fenetres(-26,26,9,9); fenetres(-30,8,-13,7);
+      // Tour de commandement en T + deux globes.
+      poly([[-36,-3],[-28,-3],[-28,5],[-36,5]], melange(bas,"#000000",.2));
+      polyOmbre([[-44,-19],[-38,-19],[-38,17],[-44,17]], haut, bas);
+      circ(-41,-19,5.2,melange(haut,"#ffffff",.15)); circ(-41,17,5.2,melange(haut,"#ffffff",.15));
+      ligne(-44,-1,-38,-1,acc,2);
+      moteur(-46,-12,4.6, forme==="destroyer" ? "#7cc4ff" : acc);
+      moteur(-48,1,5.4, forme==="destroyer" ? "#7cc4ff" : acc);
+      moteur(-46,14,4.6, forme==="destroyer" ? "#7cc4ff" : acc);
+      lisere(coque);
+    }
+    else if (forme === "venator") {
+      const haut = "#cfd6df", bas = "#626c7a";
+      const coque = [[60,1],[14,-12],[-34,-24],[-46,-12],[-38,2],[-46,16],[-32,26],[12,15]];
+      polyOmbre([[60,1],[12,15],[-32,26],[-28,34],[16,23],[52,9]], bas, melange(bas,"#000000",.5));
+      polyOmbre(coque, haut, bas); panneaux(coque, 9);
+      // Hangar dorsal central aux couleurs de la faction.
+      poly([[44,0],[8,-5],[-30,-5],[-34,1],[-30,7],[8,6]], acc);
+      ligne(44,0,-33,1,accClair,1.6);
+      ligne(56,-1,-36,-21,acc,2.2); ligne(56,3,-34,23,accSombre,2.2);
+      fenetres(-28,24,11,8);
+      // Deux tours de commandement jumelles.
+      [-13,9].forEach(dy => { poly([[-40,dy],[-32,dy],[-32,dy+7],[-40,dy+7]], melange(bas,"#000000",.15));
+        polyOmbre([[-46,dy-3],[-36,dy-3],[-36,dy+10],[-46,dy+10]], haut, bas);
+        ligne(-46,dy+3,-36,dy+3,acc,1.8); });
+      moteur(-45,-7,4.4); moteur(-47,2,5); moteur(-45,11,4.4);
+      lisere(coque);
+    }
+    else if (forme === "vautour") { // Lucrehulk : anneau + noyau
+      const haut = "#b9a98e", bas = "#5e5340";
+      ctx.save(); ctx.rotate(-.06);
+      // Anneau (ellipse epaisse) ouvert vers l'avant.
+      ctx.lineWidth = 15; ctx.strokeStyle = melange(bas,"#ffffff",.18);
+      ctx.beginPath(); ctx.ellipse(-4,0,44,30,0,.5,Math.PI*2-.5); ctx.stroke();
+      ctx.lineWidth = 15; ctx.strokeStyle = "rgba(255,255,255,.16)";
+      ctx.beginPath(); ctx.ellipse(-4,-3,44,30,0,Math.PI*1.05,Math.PI*1.75); ctx.stroke();
+      ctx.lineWidth = 3; ctx.strokeStyle = acc;
+      ctx.beginPath(); ctx.ellipse(-4,0,51,36.5,0,.55,Math.PI*2-.55); ctx.stroke();
+      ctx.lineWidth = 1.4; ctx.strokeStyle = "rgba(8,10,16,.55)";
+      for (let i=0;i<10;i++){ const a=.7+i*.55;
+        ligne(-4+Math.cos(a)*37, Math.sin(a)*24, -4+Math.cos(a)*51, Math.sin(a)*36.5, "rgba(8,10,16,.5)", 1.2); }
+      // Bras d'amarrage vers l'avant.
+      polyOmbre([[34,-20],[52,-13],[50,-6],[32,-11]], haut, bas);
+      polyOmbre([[34,20],[52,13],[50,6],[32,11]], haut, bas);
+      // Noyau central spherique + antenne.
+      const g = ctx.createRadialGradient(-12,-9,3,-4,0,22);
+      g.addColorStop(0,"#e6dcc4"); g.addColorStop(.6,haut); g.addColorStop(1,bas);
+      circ(-4,0,19,g); ligne(-4,-19,-4,-30,bas,2.4); circ(-4,-31,2.6,acc);
+      fenetres(-16,8,5,6);
+      ctx.restore();
+      moteur(-50,-14,4); moteur(-52,0,4.6); moteur(-50,14,4);
+    }
+    else if (forme === "xwing" || forme === "t70" || forme === "awing") { // Mon Calamari / Starhawk / Raddus
+      const haut = forme==="awing" ? "#c8b8a4" : "#b7c3c9", bas = "#525e66";
+      // Coque organique bosselee (courbe de Bezier).
+      const coqueChemin = () => { ctx.beginPath();
+        ctx.moveTo(62,1);
+        ctx.bezierCurveTo(44,-11, 12,-18, -20,-16);
+        ctx.bezierCurveTo(-42,-14, -54,-6, -52,2);
+        ctx.bezierCurveTo(-50,12, -32,19, -4,20);
+        ctx.bezierCurveTo(28,21, 52,12, 62,1); ctx.closePath(); };
+      ctx.save(); ctx.translate(0,7); coqueChemin();
+      ctx.fillStyle = melange(bas,"#000000",.45); ctx.fill(); ctx.restore();
+      const g = ctx.createLinearGradient(0,-26,0,28);
+      g.addColorStop(0, melange(haut,"#ffffff",.28)); g.addColorStop(.5,haut); g.addColorStop(1,bas);
+      coqueChemin(); ctx.fillStyle = g; ctx.fill();
+      ctx.strokeStyle = "rgba(4,6,12,.65)"; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.save(); coqueChemin(); ctx.clip();
+      // Bosses organiques + marquages faction.
+      [[26,-7,10],[2,-11,12],[-26,-6,9],[14,8,11],[-14,9,10],[40,3,7]].forEach(([x,y,r],i)=>{
+        const bg = ctx.createRadialGradient(x-r*.4,y-r*.4,1,x,y,r);
+        bg.addColorStop(0,"rgba(255,255,255,.22)"); bg.addColorStop(1,"rgba(0,0,0,.12)");
+        ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); });
+      ctx.globalAlpha = .9;
+      ligne(52,-2,-34,-9,acc,3.2); ligne(50,5,-36,12,accSombre,3);
+      ligne(30,-12,-6,-15,accClair,1.8);
+      ctx.globalAlpha = 1; ctx.restore();
+      // Ailerons arriere + poupe effilee.
+      polyOmbre([[-40,-10],[-58,-24],[-52,-4],[-38,-2]], haut, bas);
+      polyOmbre([[-40,13],[-58,27],[-52,7],[-38,5]], haut, bas);
+      // Dome de commandement + antennes.
+      ell(-16,-13,11,7.5,melange(haut,"#ffffff",.18));
+      ligne(-20,-19,-24,-29,bas,1.8); circ(-24,-30,2,acc);
+      fenetres(-34,30,14,10); fenetres(-20,18,-17,7);
+      if (forme === "awing") { // Raddus : ailerons arriere
+        polyOmbre([[-38,-14],[-56,-30],[-48,-8],[-34,-4]], haut, bas);
+        polyOmbre([[-38,16],[-56,32],[-48,10],[-34,6]], haut, bas); }
+      moteur(-50,-8,4.6); moteur(-52,3,5.4); moteur(-50,14,4.6);
+    }
+    else if (forme === "gantelet") { // Kom'rk : ailes relevees
+      const haut = "#aeb9c6", bas = "#49525f";
+      // Aile lointaine (derriere, plus sombre) relevee.
+      polyOmbre([[2,-8],[-26,-38],[-40,-36],[-24,-6]], melange(haut,"#000000",.25), bas);
+      ligne(-24,-34,-4,-10,accSombre,3);
+      // Fuselage central.
+      const fus = [[56,0],[30,-8],[-6,-11],[-34,-8],[-44,0],[-34,9],[-4,12],[30,8]];
+      polyOmbre(fus, haut, bas); panneaux(fus, 10);
+      poly([[40,-3],[6,-5],[-20,-4],[-20,2],[8,4],[38,3]], acc); // bandeau
+      ell(30,-3,10,5.5,"#10161f"); // verriere
+      // Aile proche relevee vers le bas de l'image (perspective 3/4).
+      polyOmbre([[6,7],[-16,40],[-32,38],[-20,8]], haut, bas);
+      ligne(-28,35,2,10,acc,3.4);
+      fenetres(-30,16,7,6);
+      moteur(-44,-5,4.2); moteur(-46,3,4.8);
+      lisere(fus);
+    }
+    else if (forme === "barge") { // barge de cartel trapue + voiles
+      const haut = "#c2a878", bas = "#5f4c2c";
+      polyOmbre([[-6,-10],[-30,-36],[-44,-34],[-30,-8]], melange(acc,"#ffffff",.25), accSombre); // voile
+      const coque = [[52,-6],[30,-16],[-28,-18],[-48,-6],[-48,12],[-26,22],[30,18],[52,8]];
+      polyOmbre([[52,8],[30,18],[-26,22],[-22,30],[32,25],[50,15]], bas, melange(bas,"#000000",.5));
+      polyOmbre(coque, haut, bas); panneaux(coque, 11);
+      ell(-2,-10,20,10,melange(haut,"#ffffff",.2)); // dôme de pont
+      ligne(-20,-14,16,-14,acc,3);
+      fenetres(-36,34,10,10);
+      polyOmbre([[8,14],[-16,34],[-30,32],[-18,13]], melange(acc,"#ffffff",.1), accSombre); // voile basse
+      moteur(-49,-4,4.6); moteur(-50,7,5);
+      lisere(coque);
+    }
+    else if (forme === "yacht") { // First Light effile
+      const haut = "#d8d2c4", bas = "#5c5648";
+      const coque = [[62,0],[34,-7],[-14,-10],[-42,-16],[-34,-2],[-42,14],[-12,11],[34,7]];
+      polyOmbre(coque, haut, bas); panneaux(coque, 12);
+      ligne(58,-1,-36,-13,acc,2.6); ligne(58,2,-36,11,accSombre,2.6);
+      ell(18,-4,15,5,"#141a24"); // verriere panoramique
+      fenetres(-28,30,6,9);
+      // Anneau moteur arriere.
+      ctx.lineWidth = 5; ctx.strokeStyle = melange(bas,"#ffffff",.15);
+      ctx.beginPath(); ctx.ellipse(-42,0,7,13,0,0,7); ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = acc;
+      ctx.beginPath(); ctx.ellipse(-42,0,10.5,16.5,0,0,7); ctx.stroke();
+      moteur(-48,0,5.6);
+      lisere(coque);
+    }
+    else if (forme === "convoi") { // remorqueur + conteneurs
+      const haut = "#b08a5e", bas = "#54402a";
+      // Conteneurs en train, decales en perspective.
+      [[-44,-16],[-44,4],[-20,-19],[-20,1]].forEach(([x,y],i)=>{
+        polyOmbre([[x,y],[x+22,y-3],[x+22,y+13],[x,y+16]], i%2?melange(haut,"#ffffff",.1):haut, bas);
+        ligne(x+3,y+3,x+19,y+1,acc,2.4); ligne(x+11,y-2,x+11,y+14,"rgba(8,10,16,.45)",1.2); });
+      // Remorqueur blinde devant.
+      const tug = [[58,0],[38,-13],[8,-15],[0,-6],[0,9],[10,16],[38,13]];
+      polyOmbre(tug, melange(haut,"#ffffff",.16), bas); panneaux(tug, 9);
+      ell(34,-6,11,6,"#12181f"); ligne(52,-2,4,-12,acc,2.6);
+      fenetres(6,36,9,5);
+      moteur(-52,-8,4.4); moteur(-52,12,4.4);
+      lisere(tug);
+    }
+    else if (forme === "dague") { // StarViper agrandi, sombre
+      const haut = "#6d6478", bas = "#241d30";
+      polyOmbre([[10,-6],[-22,-36],[-36,-33],[-18,-4]], melange(haut,"#000000",.2), bas); // aile haute
+      const coque = [[62,0],[26,-8],[-18,-10],[-44,-20],[-36,0],[-44,20],[-16,11],[26,8]];
+      polyOmbre(coque, haut, bas); panneaux(coque, 10);
+      ligne(58,-1,-38,-16,acc,2.8); ligne(58,2,-38,16,accSombre,2.8);
+      ell(24,-3,12,5,"#0d0a16");
+      polyOmbre([[12,7],[-14,36],[-28,33],[-16,8]], haut, bas); // aile basse
+      ligne(-24,30,8,10,acc,3);
+      fenetres(-26,14,6,6);
+      moteur(-45,-6,4.2); moteur(-47,3,4.8);
+      lisere(coque);
+    }
+    else { // milice : cargo generique
+      const haut = "#a9b0b8", bas = "#4c545e";
+      const coque = [[52,0],[34,-13],[-30,-15],[-46,-6],[-46,12],[-28,19],[32,15]];
+      polyOmbre(coque, haut, bas); panneaux(coque, 11);
+      poly([[30,-12],[30,14],[16,15],[16,-13]], melange(bas,"#ffffff",.12));
+      ligne(48,-2,-42,-12,acc,2.6); ell(38,-6,9,5,"#12181f");
+      fenetres(-34,10,9,7);
+      moteur(-47,-3,4.4); moteur(-48,8,4.8);
+      lisere(coque);
+    }
+  }
+  // ================= CHASSEUR =================
+  else {
+    if (forme === "destroyer" || forme === "tiefo") { // TIE / TIE/fo
+      const panneau = (cx,cy) => { const pts = [];
+        for (let i=0;i<6;i++){ const a = Math.PI/6 + i*Math.PI/3;
+          pts.push([cx + Math.cos(a)*13, cy + Math.sin(a)*24]); }
+        polyOmbre(pts, "#4a525e", "#141a22");
+        ctx.save(); chemin(pts); ctx.clip();
+        ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.lineWidth = 1;
+        for (let k=-2;k<=2;k++){ ligne(cx-14,cy+k*9,cx+14,cy+k*9,"rgba(0,0,0,.5)",1); }
+        ctx.restore();
+        ligne(cx,cy-23,cx,cy+23,acc,2.2); };
+      panneau(-16,-4); // panneau lointain decale (perspective)
+      ligne(-16,-4,0,0,"#2c333e",5); ligne(16,4,0,0,"#2c333e",5);
+      const g = ctx.createRadialGradient(-4,-5,2,0,0,15);
+      g.addColorStop(0,"#d5dce4"); g.addColorStop(.55,"#7d8794"); g.addColorStop(1,"#2b323c");
+      circ(0,0,14,g);
+      ell(5,0,7.5,8.5,"#0b0f16"); // hublot avant
+      ligne(5,-8,5,8,acc,1.6); ligne(-2,-6,11,5,"rgba(255,255,255,.35)",1.2);
+      panneau(17,5);
+      if (forme === "tiefo") ligne(24,-14,27,16,acc,4); // bandeau special du TIE/fo
+      moteur(-13,0,3.4, forme==="destroyer" ? "#7cc4ff" : acc);
+    }
+    else if (forme === "xwing" || forme === "t70") {
+      const haut = "#d3d8dd", bas = "#5d666f";
+      // Ailes en X : deux paires ouvertes.
+      polyOmbre([[-2,-4],[-30,-34],[-40,-32],[-14,-3]], melange(haut,"#000000",.18), bas);
+      polyOmbre([[-6,-3],[-34,-20],[-42,-17],[-16,-2]], haut, bas);
+      ligne(-38,-31,-8,-5,acc,3); ligne(-40,-17,-12,-4,accSombre,2.4);
+      const fus = [[58,0],[30,-5],[-18,-7],[-34,-3],[-34,4],[-16,8],[30,6]];
+      polyOmbre(fus, haut, bas);
+      poly([[44,-3],[16,-4],[16,3],[42,3]], acc); // nez colore faction
+      ell(8,-4,11,5,"#10161f"); // cockpit
+      polyOmbre([[-4,5],[-32,34],[-42,31],[-14,4]], haut, bas);
+      polyOmbre([[-8,4],[-36,19],[-44,16],[-16,3]], melange(haut,"#000000",.12), bas);
+      ligne(-40,30,-8,6,acc,3); ligne(-42,16,-12,5,accSombre,2.4);
+      // Canons au bout des ailes.
+      [[-40,-32],[-42,-17],[-42,31],[-44,16]].forEach(([x,y])=> ligne(x,y,x+13,y+(y<0?-2:2),"#222a34",2.2));
+      moteur(-35,-4,3.6); moteur(-36,3,3.8);
+      lisere(fus);
+    }
+    else if (forme === "awing") {
+      const haut = "#d8d2c6", bas = "#5e584c";
+      polyOmbre([[-14,-6],[-40,-30],[-48,-26],[-30,-3]], melange(haut,"#000000",.15), bas);
+      const coque = [[58,0],[24,-9],[-26,-12],[-42,-4],[-42,7],[-24,14],[24,10]];
+      polyOmbre(coque, haut, bas); panneaux(coque, 12);
+      poly([[50,-3],[14,-6],[14,4],[48,4]], acc);
+      ell(16,-4,12,5.5,"#10161f");
+      polyOmbre([[-12,9],[-38,32],[-47,28],[-28,7]], haut, bas);
+      ligne(-44,27,-16,10,acc,3);
+      moteur(-43,-5,4); moteur(-44,6,4.2);
+      lisere(coque);
+    }
+    else if (forme === "venator") { // chasseur ARC-170 / V-wing
+      const haut = "#cdd5de", bas = "#5b6572";
+      polyOmbre([[-4,-5],[-34,-32],[-43,-28],[-16,-3]], melange(haut,"#000000",.16), bas);
+      const fus = [[56,0],[26,-7],[-22,-8],[-38,-3],[-38,5],[-20,9],[26,7]];
+      polyOmbre(fus, haut, bas);
+      poly([[42,-4],[12,-5],[12,4],[40,4]], acc);
+      ell(10,-4,12,5.5,"#10161f"); ell(-12,-3,8,4.5,"#1a222d");
+      polyOmbre([[-2,6],[-32,33],[-42,29],[-14,5]], haut, bas);
+      ligne(-40,28,-8,7,acc,3); ligne(-41,-27,-10,-5,accSombre,2.6);
+      moteur(-39,-3,3.8); moteur(-40,4,4);
+      lisere(fus);
+    }
+    else if (forme === "vautour") { // chasseur vautour, croissant
+      const haut = "#c4b294", bas = "#5e5340";
+      // Ailes en croissant vers l'avant.
+      polyOmbre([[34,-26],[6,-14],[-16,-16],[-30,-30],[-8,-34],[22,-34]], haut, bas);
+      polyOmbre([[34,26],[6,14],[-16,16],[-30,30],[-8,34],[22,34]], melange(haut,"#000000",.12), bas);
+      ligne(28,-30,-20,-20,acc,2.8); ligne(28,30,-20,20,accSombre,2.8);
+      const corps = [[40,0],[14,-8],[-24,-9],[-38,0],[-24,10],[14,9]];
+      polyOmbre(corps, melange(haut,"#ffffff",.14), bas);
+      ell(22,-2,9,5,"#171208"); // oeil capteur
+      circ(26,-2,2.6,acc);
+      moteur(-39,0,4.2);
+      lisere(corps);
+    }
+    else if (forme === "gantelet") { // Fang fighter
+      const haut = "#b4bfcc", bas = "#49525f";
+      polyOmbre([[0,-7],[-24,-38],[-38,-35],[-20,-5]], melange(haut,"#000000",.2), bas);
+      ligne(-34,-33,-6,-9,accSombre,3);
+      const fus = [[54,0],[28,-8],[-14,-10],[-36,-5],[-36,6],[-12,11],[28,8]];
+      polyOmbre(fus, haut, bas);
+      poly([[40,-4],[8,-5],[8,4],[38,4]], acc);
+      ell(22,-3,10,5,"#10161f");
+      polyOmbre([[4,8],[-18,40],[-32,37],[-18,9]], haut, bas);
+      ligne(-28,34,0,10,acc,3.4);
+      moteur(-37,0,4.2);
+      lisere(fus);
+    }
+    else if (forme === "barge") { // esquif / chasseur de cartel
+      const haut = "#c9ae7c", bas = "#5f4c2c";
+      polyOmbre([[-8,-8],[-30,-32],[-42,-29],[-26,-6]], melange(acc,"#ffffff",.2), accSombre);
+      const coque = [[50,-4],[26,-13],[-28,-14],[-44,-4],[-44,10],[-24,18],[28,14],[50,6]];
+      polyOmbre(coque, haut, bas); panneaux(coque, 11);
+      ell(2,-7,15,8,melange(haut,"#ffffff",.18));
+      ligne(-14,-11,18,-11,acc,2.8); fenetres(-30,28,8,7);
+      moteur(-45,2,4.4);
+      lisere(coque);
+    }
+    else if (forme === "yacht") { // chasseur effile de l'Aube
+      const haut = "#ddd6c8", bas = "#5c5648";
+      polyOmbre([[-2,-5],[-36,-28],[-45,-24],[-18,-3]], melange(haut,"#000000",.14), bas);
+      const coque = [[60,0],[30,-6],[-20,-8],[-42,-14],[-34,0],[-42,14],[-18,9],[30,6]];
+      polyOmbre(coque, haut, bas);
+      ligne(56,-1,-36,-11,acc,2.6); ligne(56,2,-36,11,accSombre,2.6);
+      ell(18,-3,12,4.6,"#141a24");
+      polyOmbre([[0,6],[-34,29],[-43,25],[-16,5]], haut, bas);
+      moteur(-40,0,4);
+      lisere(coque);
+    }
+    else if (forme === "convoi") { // escorteur Pyke
+      const haut = "#b8905f", bas = "#54402a";
+      polyOmbre([[-6,-7],[-34,-30],[-44,-26],[-24,-5]], melange(haut,"#000000",.16), bas);
+      const coque = [[54,0],[32,-11],[-24,-13],[-42,-5],[-42,9],[-22,16],[32,12]];
+      polyOmbre(coque, haut, bas); panneaux(coque, 10);
+      poly([[42,-5],[10,-7],[10,5],[40,5]], acc);
+      ell(24,-4,10,5,"#12181f");
+      polyOmbre([[-4,8],[-32,31],[-42,27],[-22,7]], haut, bas);
+      moteur(-43,1,4.2);
+      lisere(coque);
+    }
+    else if (forme === "dague") { // StarViper
+      const haut = "#766c84", bas = "#241d30";
+      polyOmbre([[8,-5],[-24,-36],[-38,-32],[-18,-3]], melange(haut,"#000000",.18), bas);
+      const coque = [[60,0],[26,-7],[-20,-9],[-44,-18],[-36,0],[-44,18],[-18,10],[26,7]];
+      polyOmbre(coque, haut, bas);
+      ligne(56,-1,-38,-14,acc,2.8); ligne(56,2,-38,14,accSombre,2.8);
+      ell(22,-3,11,4.8,"#0d0a16");
+      polyOmbre([[10,6],[-16,37],[-30,33],[-16,7]], haut, bas);
+      ligne(-26,30,6,9,acc,3);
+      moteur(-43,0,4.2);
+      lisere(coque);
+    }
+    else { // milice : intercepteur generique
+      const haut = "#b2b9c1", bas = "#4c545e";
+      polyOmbre([[-4,-5],[-34,-28],[-43,-24],[-18,-3]], melange(haut,"#000000",.15), bas);
+      const coque = [[54,0],[28,-8],[-24,-9],[-40,-3],[-40,6],[-22,11],[28,8]];
+      polyOmbre(coque, haut, bas);
+      poly([[40,-4],[10,-5],[10,4],[38,4]], acc);
+      ell(16,-3,10,5,"#12181f");
+      polyOmbre([[-2,6],[-32,29],[-41,25],[-16,5]], haut, bas);
+      moteur(-41,1,4);
+      lisere(coque);
+    }
+  }
+  // Feux de bord aux couleurs de la faction.
+  [[-30,-20],[-30,20]].forEach(([fx,fy],i)=>{
+    ctx.globalAlpha = .5 + .5*Math.abs(Math.sin(t*3.2 + i*2.2 + v.graine*8));
+    ctx.fillStyle = acc; ctx.beginPath(); ctx.arc(fx,fy,2,0,7); ctx.fill(); });
   ctx.globalAlpha = 1;
-  // Lueur des moteurs.
-  [[-31,-9],[-33,0],[-31,9]].forEach(([fx,fy]) => {
-    const g = ctx.createRadialGradient(fx,fy,0,fx,fy,8 * flick);
-    g.addColorStop(0,"rgba(255,255,255,.95)"); g.addColorStop(.35, rgbaHex(camp.couleur,.85));
-    g.addColorStop(1, rgbaHex(camp.couleur,0));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(fx,fy,8 * flick,0,7); ctx.fill(); });
   ctx.restore();
 }
 
@@ -1950,16 +2242,16 @@ function jouerCinematiqueBataille(opts) {
     f.fillStyle = vig; f.fillRect(0, 0, W, H); }
   const motifGrain = ctx.createPattern(grain, "repeat");
   // Sprites vaisseaux pre-rendus (coque detaillee dessinee une seule fois).
-  const spriteVaisseau = (taille, graineV, camp, idt) => {
-    const dim = Math.ceil(taille * 2.5), c = document.createElement("canvas");
+  const spriteVaisseau = (taille, graineV, camp, idt, rang) => {
+    const dim = Math.ceil(taille * 2.9), c = document.createElement("canvas");
     c.width = c.height = dim;
     dessinerVaisseauCinema(c.getContext("2d"),
-      { x: dim/2, y: dim/2, taille, angle: 0, graine: graineV }, camp, idt, 1.3, {x:.55,y:.55});
+      { x: dim/2, y: dim/2, taille, angle: 0, graine: graineV, rang: rang ?? 0 }, camp, idt, 1.3, {x:.55,y:.55});
     return c; };
-  [...flotteAtt].forEach(v => v.sprite = spriteVaisseau(v.taille, v.graine, att, idAtt));
-  [...flotteDef].forEach(v => v.sprite = spriteVaisseau(v.taille, v.graine, def, idDef));
+  [...flotteAtt].forEach(v => v.sprite = spriteVaisseau(v.taille, v.graine, att, idAtt, v.rang));
+  [...flotteDef].forEach(v => v.sprite = spriteVaisseau(v.taille, v.graine, def, idDef, v.rang));
   const spriteTraversee = spriteVaisseau(petit ? 34 : 46, .4,
-    opts.victoire ? att : def, opts.victoire ? idAtt : idDef);
+    opts.victoire ? att : def, opts.victoire ? idAtt : idDef, 2);
 
   // Planete pre-rendue une fois : halo, surface, terminateur, lumieres.
   const pr0 = Math.min(W, H) * (petit ? .21 : .235);
