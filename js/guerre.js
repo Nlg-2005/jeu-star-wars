@@ -1830,6 +1830,98 @@ function afficherPassage() {
   passage.scrollIntoView({ behavior:"smooth", block:"center" });
 }
 
+
+// Decision de l'IA (fonction pure, testable en simulation) : a CHAQUE fin de
+// tour du joueur, l'IA fait une vraie action visible. Elle choisit une cible
+// (planete du joueur ou monde neutre a conquerir) selon faiblesse, richesse,
+// distance et difficulte ; si ses flottes sont deja toutes en transit ou si
+// son tresor est vide, elle renforce sa planete la plus faible au lieu de
+// rester passive. Plus aucun tirage "elle ne fait rien ce tour-ci".
+function decisionIA(opts) {
+  const rng = opts.rng || Math.random;
+  const planetes = opts.planetes, credits = opts.credits;
+  const difficulte = opts.difficulte || DIFFICULTES[1];
+  const miennes = planetes.filter(pl => pl.proprietaire === "ennemi");
+  const cibles = planetes.filter(pl => pl.proprietaire !== "ennemi");
+  const renfort = raison => {
+    const faible = miennes.slice().sort((a,b) => a.garnisonActuelle - b.garnisonActuelle)[0];
+    const cout = credits >= 15 ? 15 : 0;
+    return { type:"renfort", cibleNom:faible ? faible.nom : null, cout,
+      gain:cout ? 22 : 10, raison };
+  };
+  if (!miennes.length || !cibles.length) return renfort("elle consolide ses positions");
+  if ((opts.transitIA || 0) >= MAX_FLOTTES_TRANSIT)
+    return renfort(`ses ${MAX_FLOTTES_TRANSIT} flottes sont déjà en transit, elle fortifie en attendant leurs arrivées`);
+  if (credits < 10)
+    return renfort("son trésor est presque vide, elle fortifie en attendant ses revenus");
+  // Taille de flotte selon difficulte et tresor (jamais plus qu'elle ne peut payer).
+  let deploiement = DEPLOIEMENTS[1];
+  if (difficulte.id === "facile") deploiement = credits >= 55 && rng() < 0.4 ? DEPLOIEMENTS[1] : DEPLOIEMENTS[0];
+  else if (difficulte.id === "difficile") deploiement = credits >= 70 && rng() < 0.6 ? DEPLOIEMENTS[2] : DEPLOIEMENTS[1];
+  else deploiement = credits >= 90 && rng() < 0.4 ? DEPLOIEMENTS[2] : DEPLOIEMENTS[1];
+  if (credits < deploiement.cout) deploiement = DEPLOIEMENTS[0];
+  const bonusJoueur = difficulte.id === "facile" ? 0 : difficulte.id === "difficile" ? 18 : 8;
+  const dejaVisees = opts.ciblesEnTransit || [];
+  const score = pl => {
+    const dist = Math.min(...miennes.map(m => Math.hypot(m.x - pl.x, m.y - pl.y)));
+    let sc = pl.valeur * 2 - pl.garnisonActuelle * pl.defense * 0.55 - dist * 0.35 + rng() * 18;
+    if (pl.proprietaire === "joueur") sc += bonusJoueur;
+    if (pl.nom === opts.capitaleJoueurNom) sc += pl.garnisonActuelle < 60 ? 28 : -35;
+    if (dejaVisees.includes(pl.nom)) sc -= 45; // pas deux flottes sur la meme cible
+    return sc;
+  };
+  const cible = cibles.slice().sort((a,b) => score(b) - score(a))[0];
+  const adaptation = 1 + Math.min(0.45, (opts.victoiresSuiteJoueur || 0) * 0.09)
+    + Math.min(0.3, (opts.tour || 1) * 0.012);
+  const base = deploiement.id === "grande" ? [36, 54] : deploiement.id === "petite" ? [14, 24] : [20, 34];
+  return { type:"attaque", cibleNom:cible.nom, deploiementId:deploiement.id,
+    cout:deploiement.cout, forceIA:(base[0] + rng() * (base[1] - base[0])) * adaptation,
+    raison:cible.proprietaire === "joueur"
+      ? "offensive contre une de tes planètes" : "expansion vers un monde neutre" };
+}
+
+// Tour complet et VISIBLE de l'IA, a chaque fin de tour du joueur en solo :
+// revenus encaisses, arrivees de ses flottes resolues en bataille, puis une
+// action annoncee (offensive lancee sur la carte, ou renfort explique).
+async function tourIA() {
+  const campIA = etat.camps[1];
+  journal(`🤖 Tour de l'IA — ${campIA.faction.nom} joue (tour ${etat.tour})`, "journal-titre");
+  noterHistorique(`🤖 Tour de l'IA : ${campIA.faction.nom} joue.`, "journal-evenement");
+  const revenuIA = revenuCamp(1);
+  campIA.credits += revenuIA;
+  campIA.flotte = Math.min(campIA.faction.flotte + 45, campIA.flotte + 8);
+  journal(`💰 ${campIA.faction.nom} encaisse +${revenuIA} crédits de ses ${territoiresEnnemi()} planète(s) (trésor : ${entier(campIA.credits)} crédits), ses garnisons se renforcent et ses flottes en transit avancent.`, "journal-evenement");
+  afficherTout();
+  await attendre(500);
+  await resoudreArrivees(1);
+  if (etat.fini) return;
+  const transitIA = (etat.flottesTransit || []).filter(fl => fl.campIndex === 1);
+  const decision = decisionIA({ planetes:etat.planetes, credits:campIA.credits,
+    transitIA:transitIA.length, ciblesEnTransit:transitIA.map(fl => fl.cibleNom),
+    difficulte:difficulteChoisie, tour:etat.tour,
+    victoiresSuiteJoueur:etat.camps[0].victoiresSuite,
+    capitaleJoueurNom:etat.camps[0].capitale.nom });
+  const cibleIA = etat.planetes.find(pl => pl.nom === decision.cibleNom);
+  if (decision.type === "attaque" && cibleIA) {
+    const deploiement = DEPLOIEMENTS.find(d => d.id === decision.deploiementId) || DEPLOIEMENTS[1];
+    journal(`⚠ Tour de l'IA : ${campIA.faction.nom} lance une offensive (${decision.raison}) — ${deploiement.nom.toLowerCase()} vers ${cibleIA.nom}, regarde la flotte partir sur la carte !`, "journal-defaite");
+    remonterALaCarte();
+    await attendre(400);
+    await lancerFlotte(1, false, { cible:cibleIA, heros:herosEnnemiPour(cibleIA),
+      tactique:TACTIQUES[0], deploiement, cout:decision.cout, forceIA:decision.forceIA });
+    journal(`🤖 Fin du tour de l'IA : flotte en route vers ${cibleIA.nom}, à toi de réagir avant son arrivée.`, "journal-evenement");
+  } else if (cibleIA) {
+    campIA.credits = Math.max(0, campIA.credits - decision.cout);
+    cibleIA.garnisonActuelle = Math.min(150, cibleIA.garnisonActuelle + decision.gain);
+    journal(`🛡 Tour de l'IA : ${campIA.faction.nom} renforce ${cibleIA.nom} (garnison portée à ${entier(cibleIA.garnisonActuelle)}) car ${decision.raison}.`, "journal-defaite");
+    noterHistorique(`🛡 ${campIA.faction.nom} renforce ${cibleIA.nom}.`, "journal-evenement");
+    renfortsVisuels([{ planete:cibleIA, gain:decision.gain, couleur:campIA.faction.couleur }]);
+    ondeConquete(cibleIA, campIA.faction.couleur);
+    journal(`🤖 Fin du tour de l'IA : positions fortifiées, à toi de jouer.`, "journal-evenement");
+  }
+  afficherTout();
+}
+
 async function finDeTour() {
   renfortFaitCeTour = false;
   const index = indexActif(), camp = campActif(), prop = propCamp(index);
@@ -1884,32 +1976,9 @@ async function finDeTour() {
     afficherPassage();
     return;
   }
-  // Solo : d'abord les arrivees IA dues ce tour, puis l'IA lance (ou non) une
-  // nouvelle flotte qui mettra 1 a 3 tours a arriver, comme le joueur.
-  await resoudreArrivees(1);
+  // Solo : l'IA joue un vrai tour complet et visible a chaque fin de tour.
+  await tourIA();
   if (etat.fini) return;
-  const campIA = etat.camps[1];
-  campIA.credits += revenuCamp(1);
-  campIA.flotte = Math.min(campIA.faction.flotte + 45, campIA.flotte + 8);
-  const cibles = etat.planetes.filter(p => p.proprietaire === "joueur");
-  const transitIA = (etat.flottesTransit || []).filter(fl => fl.campIndex === 1);
-  const chanceLancement = difficulteChoisie.agressivite * (transitIA.length ? 0.55 : 1);
-  if (cibles.length && transitIA.length < MAX_FLOTTES_TRANSIT && campIA.credits >= 20 && Math.random() < chanceLancement) {
-    await attendre(600);
-    if (territoiresEnnemi() <= 3 && Math.random() < 0.4) {
-      campIA.capitale.garnisonActuelle = Math.min(150, campIA.capitale.garnisonActuelle + 22);
-      journal(`⚠ ${campIA.faction.nom} consolide sa capitale ${campIA.capitale.nom} : renforts massifs signalés par nos espions.`, "journal-defaite");
-    } else {
-      const triees = cibles.slice().sort((a,b) => a.garnisonActuelle - b.garnisonActuelle);
-      const viseCapitale = etat.camps[0].capitale.garnisonActuelle < 55 && Math.random() < 0.45;
-      const cibleEnnemi = viseCapitale ? etat.camps[0].capitale : triees[Math.floor(Math.random() * Math.min(3, triees.length))];
-      const adaptation = 1 + Math.min(0.45, etat.camps[0].victoiresSuite * 0.09) + Math.min(0.3, etat.tour * 0.012);
-      journal(`⚠ Contre-offensive en préparation : ${campIA.faction.nom} vise ${cibleEnnemi.nom} !`, "journal-defaite");
-      await lancerFlotte(1, false, { cible:cibleEnnemi, heros:herosEnnemiPour(cibleEnnemi),
-        tactique:TACTIQUES[0], deploiement:DEPLOIEMENTS[1], cout:20,
-        forceIA:hasard(24, 42) * adaptation });
-    }
-  }
   etat.tour++;
   // Arrivees du joueur au debut de son nouveau tour, avant son action.
   await resoudreArrivees(0);
@@ -2054,5 +2123,5 @@ if (typeof document !== "undefined") {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { FACTIONS, PLANETES, TACTIQUES, DEPLOIEMENTS, DIFFICULTES,
     OBJECTIF_PLANETES, texteHistoireAlternative, forceAttaque, forceDefense, probabiliteVictoire,
-    resoudreBataille, distancePlanetes, distanceCases, toursTrajet, dureeTrajetMs, facteurMoral, menacePlanete, POUVOIRS, RISQUES_HEROS, MAX_FLOTTES_TRANSIT };
+    resoudreBataille, decisionIA, distancePlanetes, distanceCases, toursTrajet, dureeTrajetMs, facteurMoral, menacePlanete, POUVOIRS, RISQUES_HEROS, MAX_FLOTTES_TRANSIT };
 }
