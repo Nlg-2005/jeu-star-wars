@@ -1299,7 +1299,7 @@ function afficherTout() {
   if (legende) legende.innerHTML =
     `<span class="pastille" style="background:${f.couleur};box-shadow:0 0 8px ${f.couleur}"></span> ${etiquetteCamp(0)}${etat.mode === "solo" ? " (toi)" : ""}
      <span class="pastille" style="background:${r.couleur};box-shadow:0 0 8px ${r.couleur}"></span> ${etiquetteCamp(1)}${etat.mode === "solo" ? " (IA)" : ""}
-     <span class="pastille" style="background:#71717a"></span> Neutre. Clique une de tes planètes = départ 🚀, une planète ennemie ou neutre = cible 🎯 (sphère ou nom, ordre libre). ★ = capitale. Les flottes en route ne sont pas dessinées : le journal et le panneau donnent destinations et tours d'arrivée.`;
+     <span class="pastille" style="background:#a1a1aa"></span> Neutre. Clique une de tes planètes = départ 🚀, une planète ennemie ou neutre = cible 🎯 (sphère ou nom, ordre libre). ★ = capitale. Les flottes en route ne sont pas dessinées : le journal et le panneau donnent destinations et tours d'arrivée.`;
 
 
   // Carte : routes hyperspatiales + planetes aux couleurs des camps
@@ -1334,7 +1334,7 @@ function afficherTout() {
   etat.planetes.forEach(p => {
     const b = document.createElement("button");
     b.type = "button";
-    const couleur = p.proprietaire === "joueur" ? f.couleur : p.proprietaire === "ennemi" ? r.couleur : "#71717a";
+    const couleur = p.proprietaire === "joueur" ? f.couleur : p.proprietaire === "ennemi" ? r.couleur : "#a1a1aa";
     const campNom = p.proprietaire === "neutre" ? "Neutre" : etiquetteCamp(p.proprietaire === "joueur" ? 0 : 1);
     const menace = menacePlanete(p);
     const herosDef = herosDefenseurDe(p);
@@ -1659,20 +1659,22 @@ async function resoudreArrivees(indexCamp) {
 // realisme : vaisseaux ombres et detailles par faction, planete procedurale
 // (terminateur, atmosphere, surface selon terrain), espace en parallaxe,
 // tirs a coeur blanc, boucliers, explosions en particules, camera cinema.
+// Couleurs : tout vient de faction.couleur (carte/pastilles/panneau), aucune
+// couleur de tir separee : coque, bandeau, tirs, bouclier, moteurs, nebuleuse.
 const IDENTITES_CINEMA = {
-  "republique":{ forme:"venator", tir:"#4cc9ff", vaisseau:"croiseurs Venator" },
-  "separatistes":{ forme:"vautour", tir:"#c77dff", vaisseau:"chasseurs vautours" },
-  "empire":{ forme:"destroyer", tir:"#39ff6a", vaisseau:"destroyers stellaires" },
-  "rebelles":{ forme:"xwing", tir:"#ff4d4d", vaisseau:"X-wing" },
-  "nouvelle-republique":{ forme:"t70", tir:"#7cfc9a", vaisseau:"X-wing T-70" },
-  "premier-ordre":{ forme:"tiefo", tir:"#ff2d78", vaisseau:"chasseurs TIE/fo" },
-  "resistance":{ forme:"awing", tir:"#ffd60a", vaisseau:"A-wing de la Résistance" },
-  "mandaloriens":{ forme:"gantelet", tir:"#f4f4f5", vaisseau:"vaisseaux mandaloriens" },
-  "hutts":{ forme:"barge", tir:"#2dd4bf", vaisseau:"barges des Hutts" },
-  "aube-ecarlate":{ forme:"yacht", tir:"#ff3355", vaisseau:"yachts de Crimson Dawn" },
-  "pyke":{ forme:"convoi", tir:"#ff9f1c", vaisseau:"convois d'épice blindés" },
-  "soleil-noir":{ forme:"dague", tir:"#9d4dff", vaisseau:"vaisseaux du Soleil Noir" },
-  "neutre":{ forme:"milice", tir:"#d4d4d8", vaisseau:"milices locales" }
+  "republique":{ forme:"venator", vaisseau:"croiseurs Venator" },
+  "separatistes":{ forme:"vautour", vaisseau:"chasseurs vautours" },
+  "empire":{ forme:"destroyer", vaisseau:"destroyers stellaires" },
+  "rebelles":{ forme:"xwing", vaisseau:"X-wing" },
+  "nouvelle-republique":{ forme:"t70", vaisseau:"X-wing T-70" },
+  "premier-ordre":{ forme:"tiefo", vaisseau:"chasseurs TIE/fo" },
+  "resistance":{ forme:"awing", vaisseau:"A-wing de la Résistance" },
+  "mandaloriens":{ forme:"gantelet", vaisseau:"vaisseaux mandaloriens" },
+  "hutts":{ forme:"barge", vaisseau:"barges des Hutts" },
+  "aube-ecarlate":{ forme:"yacht", vaisseau:"yachts de Crimson Dawn" },
+  "pyke":{ forme:"convoi", vaisseau:"convois d'épice blindés" },
+  "soleil-noir":{ forme:"dague", vaisseau:"vaisseaux du Soleil Noir" },
+  "neutre":{ forme:"milice", vaisseau:"milices locales" }
 };
 let cinematiqueEnCours = false;
 
@@ -1730,17 +1732,17 @@ function dessinerVaisseauCinema(ctx, v, camp, idt, t, lumiere) {
   // Trainee des moteurs (derriere, -x), scintillante.
   const flick = 0.75 + 0.25 * Math.sin(t * 31 + v.graine * 17);
   const trainee = ctx.createLinearGradient(-34, 0, -34 - 46 * flick, 0);
-  trainee.addColorStop(0, rgbaHex(idt.tir, .55)); trainee.addColorStop(1, rgbaHex(idt.tir, 0));
+  trainee.addColorStop(0, rgbaHex(camp.couleur, .55)); trainee.addColorStop(1, rgbaHex(camp.couleur, 0));
   ctx.fillStyle = trainee;
   [[-9],[0],[9]].forEach(([dy]) => { ctx.beginPath();
     ctx.moveTo(-30, dy - 3.2); ctx.lineTo(-34 - 46 * flick, dy); ctx.lineTo(-30, dy + 3.2);
     ctx.closePath(); ctx.fill(); });
   // Coques : degrade vertical clair (cote lumiere) -> sombre, teinte faction.
-  const base = melange(camp.couleur, "#8d99ab", .52);
+  const base = melange(camp.couleur, "#8d99ab", .26);
   coques.forEach((pts, ci) => {
     const g = ctx.createLinearGradient(0, -26, 0, 26);
-    g.addColorStop(0, melange(base, "#ffffff", .45));
-    g.addColorStop(.45, base); g.addColorStop(1, melange(camp.couleur, "#05070d", .72));
+    g.addColorStop(0, melange(base, "#ffffff", .3));
+    g.addColorStop(.45, base); g.addColorStop(1, melange(camp.couleur, "#05070d", .55));
     chemin(pts); ctx.fillStyle = g; ctx.fill();
     ctx.strokeStyle = "rgba(0,0,0,.65)"; ctx.lineWidth = 1.6; ctx.stroke();
     // Lignes de panneaux et structure, decoupees dans la coque.
@@ -1751,8 +1753,13 @@ function dessinerVaisseauCinema(ctx, v, camp, idt, t, lumiere) {
     for (let ly = -18; ly <= 18; ly += 9) { ctx.beginPath();
       ctx.moveTo(-44, ly); ctx.lineTo(46, ly + (ly > 0 ? 3 : -3)); ctx.stroke(); }
     // Bandeau de faction le long de l'axe.
-    if (ci === 0) { ctx.fillStyle = rgbaHex(camp.couleur, .85);
-      ctx.fillRect(-40, -2.6, 86, 5.2); }
+    if (ci === 0) { ctx.fillStyle = camp.couleur;
+      ctx.fillRect(-40, -3.8, 86, 7.6);
+      if (camp.lisere) { ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.4;
+        ctx.strokeRect(-40, -3.8, 86, 7.6); } }
+    // Reflet speculaire fin le long du bord eclaire (teinte faction claire).
+    ctx.strokeStyle = melange(camp.couleur, "#ffffff", .72); ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(-34, -3.8); ctx.lineTo(40, -3.8); ctx.stroke();
     // Reflet de lumiere sur le bord eclaire.
     const reflet = ctx.createLinearGradient(0, -28, 0, 6);
     reflet.addColorStop(0, "rgba(255,255,255,.34)"); reflet.addColorStop(1, "rgba(255,255,255,0)");
@@ -1760,7 +1767,7 @@ function dessinerVaisseauCinema(ctx, v, camp, idt, t, lumiere) {
     ctx.restore();
   });
   // Superstructure / tour de commandement selon la forme.
-  ctx.fillStyle = melange(camp.couleur, "#2b3444", .55);
+  ctx.fillStyle = melange(camp.couleur, "#2b3444", .32);
   ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 1.2;
   const boite = (x,y,w,h) => { ctx.beginPath(); ctx.rect(x,y,w,h); ctx.fill(); ctx.stroke(); };
   if (forme === "destroyer") { boite(-24,-4,20,8); boite(-26,-13,5,26);
@@ -1768,7 +1775,7 @@ function dessinerVaisseauCinema(ctx, v, camp, idt, t, lumiere) {
   else if (forme === "venator") { boite(-14,-11,6,22); boite(-18,-13,14,4); boite(-18,9,14,4); }
   else if (forme === "tiefo") { ctx.beginPath(); ctx.arc(0,0,10.5,0,7);
     const g = ctx.createRadialGradient(-4,-4,2,0,0,11);
-    g.addColorStop(0,"#d7dee9"); g.addColorStop(1,"#39424f"); ctx.fillStyle = g; ctx.fill(); ctx.stroke();
+    g.addColorStop(0, melange(camp.couleur,"#ffffff",.55)); g.addColorStop(1, melange(camp.couleur,"#000000",.5)); ctx.fillStyle = g; ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.arc(3,0,4.6,0,7); ctx.fillStyle = "#0b0f16"; ctx.fill(); }
   else if (forme === "barge") { ctx.beginPath(); ctx.arc(0,0,11,0,7);
     const g = ctx.createRadialGradient(-4,-5,2,0,0,12);
@@ -1777,20 +1784,20 @@ function dessinerVaisseauCinema(ctx, v, camp, idt, t, lumiere) {
   else if (forme === "convoi") { [-18,-2,14].forEach(x => boite(x,-11,13,22)); }
   else { boite(-8,-4.5,18,9); } // cockpit / passerelle generique
   // Fenetres et lumieres de bord, qui clignotent doucement.
-  ctx.fillStyle = "rgba(255,240,190,.95)";
+  ctx.fillStyle = melange(camp.couleur, "#ffffff", .68);
   for (let i = 0; i < 7; i++) { const fx = -24 + i * 8;
     if ((i + Math.floor(t * 2 + v.graine * 9)) % 5 === 0) continue;
     ctx.fillRect(fx, -1.1, 2.6, 2.2); }
   [[-16,-16],[ -16,16]].forEach(([fx,fy], i) => {
     ctx.globalAlpha = .45 + .55 * Math.abs(Math.sin(t * 3.4 + i * 2.1 + v.graine * 7));
-    ctx.fillStyle = i ? "#ff4444" : "#44ff88";
+    ctx.fillStyle = camp.couleur;
     ctx.beginPath(); ctx.arc(fx, fy, 2.1, 0, 7); ctx.fill(); });
   ctx.globalAlpha = 1;
   // Lueur des moteurs.
   [[-31,-9],[-33,0],[-31,9]].forEach(([fx,fy]) => {
     const g = ctx.createRadialGradient(fx,fy,0,fx,fy,8 * flick);
-    g.addColorStop(0,"rgba(255,255,255,.95)"); g.addColorStop(.35, rgbaHex(idt.tir,.85));
-    g.addColorStop(1, rgbaHex(idt.tir,0));
+    g.addColorStop(0,"rgba(255,255,255,.95)"); g.addColorStop(.35, rgbaHex(camp.couleur,.85));
+    g.addColorStop(1, rgbaHex(camp.couleur,0));
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(fx,fy,8 * flick,0,7); ctx.fill(); });
   ctx.restore();
 }
@@ -1816,6 +1823,7 @@ function jouerCinematiqueBataille(opts) {
   if (!zone || cinematiqueEnCours) return Promise.resolve();
   cinematiqueEnCours = true;
   const att = opts.attaquant, def = opts.defenseur; // {id,nom,couleur,etiquette}
+  if (att.id === def.id) def.lisere = true; // miroir : liseré blanc sur le bandeau du second camp
   const idAtt = IDENTITES_CINEMA[att.id] || IDENTITES_CINEMA.neutre;
   const idDef = IDENTITES_CINEMA[def.id] || IDENTITES_CINEMA.neutre;
   const titre = opts.titre || (opts.victoire
@@ -1827,10 +1835,13 @@ function jouerCinematiqueBataille(opts) {
   zone.dataset.attaquant = att.id; zone.dataset.defenseur = def.id;
   zone.dataset.planete = opts.planete.nom;
   const elTitre = $("cinematique-titre"), elSous = $("cinematique-sous-titre");
-  elTitre.textContent = titre;
-  elTitre.style.color = opts.victoire ? att.couleur : def.couleur;
-  elSous.textContent =
-    `${idAtt.vaisseau} (${att.nom}) contre ${idDef.vaisseau} (${def.nom})${herosTxt ? " — " + herosTxt : ""}`;
+  const gagnant = opts.victoire ? att : def;
+  elTitre.style.color = gagnant.couleur;
+  elTitre.innerHTML = titre
+    .replace(att.etiquette, `<span style="color:${att.couleur}">${att.etiquette}</span>`)
+    .replace(def.etiquette, `<span style="color:${def.couleur}">${def.etiquette}</span>`);
+  elSous.innerHTML =
+    `${idAtt.vaisseau} (<span style="color:${att.couleur};font-weight:700">${att.nom}</span>) contre ${idDef.vaisseau} (<span style="color:${def.couleur};font-weight:700">${def.nom}</span>)${herosTxt ? " — " + herosTxt : ""}`;
   zone.hidden = false;
   // Pause les animations de la page derriere : la video reste fluide.
   document.documentElement.classList.add("cine-active");
@@ -1979,6 +1990,9 @@ function jouerCinematiqueBataille(opts) {
       f.fillStyle = l.s > .8 ? "#fff3c4" : "#ffb45e";
       f.fillRect(c + l.x*pr, c + l.y*pr, 2.1, 1.5); });
     f.globalAlpha = 1;
+    const refletSoleil = f.createRadialGradient(c - pr*.52, c - pr*.52, 0, c - pr*.52, c - pr*.52, pr*.42);
+    refletSoleil.addColorStop(0, "rgba(255,255,255,.5)"); refletSoleil.addColorStop(1, "rgba(255,255,255,0)");
+    f.fillStyle = refletSoleil; f.beginPath(); f.arc(c - pr*.52, c - pr*.52, pr*.42, 0, 7); f.fill();
     f.strokeStyle = rgbaHex(coul[0], .75); f.lineWidth = 2.4;
     f.beginPath(); f.arc(c, c, pr - 1.2, Math.PI * .72, Math.PI * 1.62); f.stroke();
     f.restore(); }
@@ -2088,7 +2102,7 @@ function jouerCinematiqueBataille(opts) {
         const dx = tir.dst.x, dy = tir.dst.y + tir.ecart;
         const ph = Math.min(1, age / tir.duree);
         const bx = sx + (dx - sx) * ph, by = sy + (dy - sy) * ph;
-        const couleurTir = tir.deAtt ? idAtt.tir : idDef.tir;
+        const couleurTir = tir.deAtt ? att.couleur : def.couleur;
         if (ph < 1) { const ux = (dx - sx), uy = (dy - sy), long = Math.hypot(ux, uy) || 1;
           const lx = ux / long * 34, ly = uy / long * 34;
           ctx.strokeStyle = rgbaHex(couleurTir, .4); ctx.lineWidth = 7;
@@ -2105,7 +2119,7 @@ function jouerCinematiqueBataille(opts) {
           ctx.fillStyle = g; ctx.beginPath(); ctx.arc(dx, dy, 30, 0, 7); ctx.fill();
           if (tir.dst.rang < 2) { // bouclier qui ondule sur les gros vaisseaux
             ctx.globalAlpha = .55 * (1 - ia);
-            ctx.strokeStyle = tir.deAtt ? idDef.tir : idAtt.tir; ctx.lineWidth = 2.2;
+            ctx.strokeStyle = tir.deAtt ? def.couleur : att.couleur; ctx.lineWidth = 2.2;
             ctx.beginPath();
             ctx.ellipse(tir.dst.x, tir.dst.y, tir.dst.taille * (.58 + ia * .1),
               tir.dst.taille * .34, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; } } });
