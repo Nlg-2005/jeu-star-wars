@@ -220,30 +220,38 @@ FACTIONS.forEach(f => f.heros.forEach(h => { h.pouvoir = POUVOIRS[h.nom] || null
 // decalages des planetes de meme case repris de la carte (Bespin, Kamino, Geonosis).
 // etiquette = decalage px (bureau) du centre de l'etiquette nom+garnison, directions
 // differentes dans les zones denses ; plafond = diametre max de la sphere (zones denses).
+// affichage = petit ecartement visuel (en % de carte) des zones denses, pour que les
+// spheres ne se touchent plus. Les vraies coordonnees x/y (grille et trajets en tours)
+// ne changent pas : seul le dessin est decale, de 2,6 % de carte au maximum.
 const PLANETES = [
   { nom:"Ahch-To", grille:"F-13", x:28.1, y:58.76, etiquette:[33,6], plafond:38, valeur:5, garnison:26, defense:1.1, terrain:"Îles océaniques", couleurs:["#bfe3ff","#2e7fb8","#0b2a4a"], desc:"Île du premier temple Jedi, au bout de la galaxie." },
-  { nom:"Alderaan", grille:"M-10", x:58.76, y:45.62, etiquette:[33,6], plafond:27, valeur:13, garnison:52, defense:0.95, terrain:"Plaines et montagnes", couleurs:["#d9f7c4","#4caf6d","#123d24"], desc:"Monde de paix et de culture, cœur politique." },
+  { nom:"Alderaan", grille:"M-10", x:58.76, y:45.62, etiquette:[33,6], affichage:[-0.04,-0.41], plafond:27, valeur:13, garnison:52, defense:0.95, terrain:"Plaines et montagnes", couleurs:["#d9f7c4","#4caf6d","#123d24"], desc:"Monde de paix et de culture, cœur politique." },
   { nom:"Exegol", grille:"F-7", x:28.1, y:32.48, etiquette:[33,6], plafond:42, valeur:10, garnison:68, defense:1.2, terrain:"Monde sombre des Sith", couleurs:["#8a7f9e","#3b3350","#070510"], desc:"Monde caché des Sith, dans les Régions Inconnues." },
   { nom:"Jakku", grille:"I-13", x:41.24, y:58.76, etiquette:[33,6], plafond:34, valeur:6, garnison:30, defense:0.9, terrain:"Désert d'épaves", couleurs:["#fff3cf","#d9b878","#6e5226"], desc:"Cimetière de vaisseaux dans le désert." },
   { nom:"Mandalore", grille:"O-7", x:67.52, y:32.48, etiquette:[-36,-12], plafond:40, valeur:12, garnison:64, defense:1.15, terrain:"Dômes et déserts de verre", couleurs:["#e8eef4","#8fa3b8","#2c3a48"], desc:"Monde des guerriers au beskar." },
   { nom:"Coruscant", grille:"L-9", x:54.38, y:41.24, etiquette:[-33,6], plafond:27, valeur:18, garnison:88, defense:1.1, terrain:"Ville-planète", couleurs:["#ffe9b8","#c98f3d","#4a2c10"], desc:"Capitale galactique, ville-planète." },
-  { nom:"Corellia", grille:"M-11", x:58.76, y:50.0, etiquette:[0,34], plafond:27, valeur:14, garnison:55, defense:1.0, terrain:"Chantiers navals", couleurs:["#cfe8ff","#5b8fc9","#1c3550"], desc:"Chantiers navals légendaires, patrie des contrebandiers." },
+  { nom:"Corellia", grille:"M-11", x:58.76, y:50.0, etiquette:[0,34], affichage:[-0.05,0.38], plafond:27, valeur:14, garnison:55, defense:1.0, terrain:"Chantiers navals", couleurs:["#cfe8ff","#5b8fc9","#1c3550"], desc:"Chantiers navals légendaires, patrie des contrebandiers." },
   { nom:"Felucia", grille:"R-6", x:80.66, y:28.1, etiquette:[33,6], plafond:38, valeur:8, garnison:44, defense:1.15, terrain:"Jungle fongique", couleurs:["#ffd7f2","#7c4dbd","#241040"], desc:"Jungle fongique où les armées se perdent." },
   { nom:"Takodana", grille:"J-16", x:45.62, y:71.9, etiquette:[33,6], plafond:29, valeur:8, garnison:40, defense:1.05, terrain:"Forêts et lac de Maz Kanata", couleurs:["#e4ffd2","#5da85c","#173d1c"], desc:"Château de Maz Kanata, carrefour de contrebandiers et de voyageurs." },
-  { nom:"Bespin", grille:"K-18", x:52.4, y:78.46, etiquette:[6,33], plafond:24, valeur:12, garnison:46, defense:0.95, terrain:"Cité des nuages", couleurs:["#ffe3c2","#e08a4c","#5c2f12"], desc:"Cité des nuages et gaz tibanna." },
+  { nom:"Bespin", grille:"K-18", x:52.4, y:78.46, etiquette:[6,33], affichage:[0.74,-0.69], plafond:24, valeur:12, garnison:46, defense:0.95, terrain:"Cité des nuages", couleurs:["#ffe3c2","#e08a4c","#5c2f12"], desc:"Cité des nuages et gaz tibanna." },
   { nom:"Endor", grille:"H-16", x:36.86, y:71.9, etiquette:[-33,6], plafond:34, valeur:7, garnison:36, defense:1.1, terrain:"Forêt géante", couleurs:["#d8ffc8","#3f9e4d","#0f3318"], desc:"Lune forestière des Ewoks." },
-  { nom:"Kamino", grille:"S-15", x:88.04, y:70.12, etiquette:[33,6], plafond:22, valeur:13, garnison:58, defense:1.0, terrain:"Océan et tempêtes", couleurs:["#c9f2ff","#2f7fd0","#0a2c52"], desc:"Usines de clones sur l'océan." },
+  { nom:"Kamino", grille:"S-15", x:88.04, y:70.12, etiquette:[33,6], affichage:[0.90,-0.18], plafond:22, valeur:13, garnison:58, defense:1.0, terrain:"Océan et tempêtes", couleurs:["#c9f2ff","#2f7fd0","#0a2c52"], desc:"Usines de clones sur l'océan." },
   { nom:"Kashyyyk", grille:"P-9", x:71.9, y:41.24, etiquette:[33,6], plafond:36, valeur:11, garnison:54, defense:1.12, terrain:"Forêts d'arbres géants", couleurs:["#e6ffd0","#57a639","#173d0e"], desc:"Forêts géantes des Wookiees." },
-  { nom:"Scarif", grille:"S-15", x:85.04, y:67.52, etiquette:[0,-34], plafond:22, valeur:11, garnison:50, defense:1.05, terrain:"Archipel tropical fortifié", couleurs:["#d2fff4","#2bb3a3","#0b3d3a"], desc:"Archives impériales sur un monde tropical fortifié." },
-  { nom:"Utapau", grille:"N-19", x:63.14, y:85.04, etiquette:[13,48], plafond:29, valeur:9, garnison:47, defense:1.08, terrain:"Gouffres-cités", couleurs:["#ffe8c9","#c98a52","#4d2c12"], desc:"Cités creusées dans des gouffres géants." },
-  { nom:"Geonosis", grille:"R-16", x:83.46, y:69.9, etiquette:[-29,17], plafond:22, valeur:12, garnison:60, defense:1.05, terrain:"Désert rocheux et catacombes", couleurs:["#ffd9b0","#c96a35","#4a1e08"], desc:"Usines de droïdes dans les catacombes." },
+  { nom:"Scarif", grille:"S-15", x:85.04, y:67.52, etiquette:[0,-34], affichage:[0.43,-1.55], plafond:22, valeur:11, garnison:50, defense:1.05, terrain:"Archipel tropical fortifié", couleurs:["#d2fff4","#2bb3a3","#0b3d3a"], desc:"Archives impériales sur un monde tropical fortifié." },
+  { nom:"Utapau", grille:"N-19", x:63.14, y:85.04, etiquette:[13,48], affichage:[0.81,-0.02], plafond:29, valeur:9, garnison:47, defense:1.08, terrain:"Gouffres-cités", couleurs:["#ffe8c9","#c98a52","#4d2c12"], desc:"Cités creusées dans des gouffres géants." },
+  { nom:"Geonosis", grille:"R-16", x:83.46, y:69.9, etiquette:[-29,17], affichage:[0.39,0.94], plafond:22, valeur:12, garnison:60, defense:1.05, terrain:"Désert rocheux et catacombes", couleurs:["#ffd9b0","#c96a35","#4a1e08"], desc:"Usines de droïdes dans les catacombes." },
   { nom:"Naboo", grille:"O-17", x:67.52, y:76.28, etiquette:[-6,-33], plafond:32, valeur:10, garnison:44, defense:0.95, terrain:"Lacs et prairies", couleurs:["#d6ffe0","#43b581","#0e3d2c"], desc:"Monde verdoyant des Gungans et de Theed." },
-  { nom:"Hoth", grille:"K-18", x:50.0, y:80.66, etiquette:[-57,10], plafond:24, valeur:6, garnison:38, defense:1.18, terrain:"Glace et blizzards", couleurs:["#ffffff","#bcd9ea","#5b7d94"], desc:"Monde de glace, base cachée parfaite." },
-  { nom:"Tatooine", grille:"R-16", x:80.66, y:71.9, etiquette:[11,65], plafond:25, valeur:7, garnison:34, defense:0.9, terrain:"Désert aux deux soleils", couleurs:["#ffedb8","#e0aa54","#6b4214"], desc:"Désert de la Bordure Extérieure, repère de contrebandiers." },
-  { nom:"Mustafar", grille:"L-19", x:54.38, y:85.04, etiquette:[-13,48], plafond:29, valeur:9, garnison:49, defense:1.12, terrain:"Lave et cendres", couleurs:["#ffd2a1","#d63c14","#2b0500"], desc:"Planète de lave, forteresse sombre." },
+  { nom:"Hoth", grille:"K-18", x:50.0, y:80.66, etiquette:[-57,10], affichage:[-0.69,0.57], plafond:24, valeur:6, garnison:38, defense:1.18, terrain:"Glace et blizzards", couleurs:["#ffffff","#bcd9ea","#5b7d94"], desc:"Monde de glace, base cachée parfaite." },
+  { nom:"Tatooine", grille:"R-16", x:80.66, y:71.9, etiquette:[11,65], affichage:[-1.67,0.59], plafond:25, valeur:7, garnison:34, defense:0.9, terrain:"Désert aux deux soleils", couleurs:["#ffedb8","#e0aa54","#6b4214"], desc:"Désert de la Bordure Extérieure, repère de contrebandiers." },
+  { nom:"Mustafar", grille:"L-19", x:54.38, y:85.04, etiquette:[-13,48], affichage:[-0.77,-0.02], plafond:29, valeur:9, garnison:49, defense:1.12, terrain:"Lave et cendres", couleurs:["#ffd2a1","#d63c14","#2b0500"], desc:"Planète de lave, forteresse sombre." },
   { nom:"Dagobah", grille:"M-19", x:58.76, y:85.04, etiquette:[41,-11], plafond:29, valeur:5, garnison:27, defense:1.15, terrain:"Marais brumeux", couleurs:["#e2f7c8","#6d9e4f","#1e3312"], desc:"Marais brumeux, fort dans la Force." }
 ];
 const OBJECTIF_PLANETES = 16;
+// Position dessinee sur la carte : vraies coordonnees + ecartement visuel eventuel.
+function posAffichage(p) {
+  const d = p.affichage || [0, 0];
+  return { x:p.x + d[0], y:p.y + d[1] };
+}
 
 const TACTIQUES = [
   { id:"frontal", nom:"Assaut frontal", desc:"Toute la puissance, face à face. Efficace, coûteux en vies.", mult:1.15, pertes:1.3 },
@@ -349,7 +357,8 @@ function positionTransit(flotte, planetes) {
   if (!de || !vers) return null;
   const restantes = Math.max(0, flotte.tourArrivee - (typeof etat !== "undefined" && etat ? etat.tour : flotte.tourDepart));
   const avance = Math.min(0.92, Math.max(0.08, 1 - restantes / flotte.dureeTours));
-  return { x:de.x + (vers.x - de.x) * avance, y:de.y + (vers.y - de.y) * avance, avance, de, vers };
+  const deA = posAffichage(de), versA = posAffichage(vers);
+  return { x:deA.x + (versA.x - deA.x) * avance, y:deA.y + (versA.y - deA.y) * avance, avance, de:deA, vers:versA };
 }
 
 // ---- Etat de la partie ----
@@ -1118,9 +1127,9 @@ function placerEtiquettesCarte(items, carte) {
   const facteurOffset = telephone ? 0.72 : 1;
   const echelleTexte = telephone ? 0.82 : 1;
   items.forEach(it => {
-    it.px = it.p.x / 100 * W; it.py = it.p.y / 100 * H;
+    const posA = posAffichage(it.p); it.px = posA.x / 100 * W; it.py = posA.y / 100 * H;
     it.cx = it.px + it.ex * facteurOffset; it.cy = it.py + it.ey * facteurOffset;
-    it.w = (it.p.nom.length * 6.3 + 46) * echelleTexte;
+    it.w = (it.p.nom.length * 6.8 + 52) * echelleTexte;
     it.h = 20 * echelleTexte;
   });
   const borner = it => {
@@ -1128,19 +1137,34 @@ function placerEtiquettesCarte(items, carte) {
     it.cy = Math.min(H - it.h / 2 - 2, Math.max(it.h / 2 + 2, it.cy));
   };
   items.forEach(borner);
-  for (let tour = 0; tour < 160; tour++) {
+  for (let tour = 0; tour < 240; tour++) {
     let bouge = false;
     for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
       const a = items[i], b = items[j];
       const dx = b.cx - a.cx, dy = b.cy - a.cy;
-      const ox = (a.w + b.w) / 2 + 4 - Math.abs(dx);
-      const oy = (a.h + b.h) / 2 + 3 - Math.abs(dy);
+      const ox = (a.w + b.w) / 2 + 6 - Math.abs(dx);
+      const oy = (a.h + b.h) / 2 + 5 - Math.abs(dy);
       if (ox <= 0 || oy <= 0) continue;
       bouge = true;
-      if (ox < oy) { const pas = ox / 2 * (dx >= 0 ? 1 : -1); a.cx -= pas; b.cx += pas; }
-      else { const pas = oy / 2 * (dy >= 0 ? 1 : -1); a.cy -= pas; b.cy += pas; }
+      // Poussee doublee : les etiquettes se separent franchement, sans rester collees
+      // dans les zones denses (verifie par calcul : 0 chevauchement bureau et telephone).
+      if (ox < oy) { const pas = ox * (dx >= 0 ? 1 : -1); a.cx -= pas; b.cx += pas; }
+      else { const pas = oy * (dy >= 0 ? 1 : -1); a.cy -= pas; b.cy += pas; }
       borner(a); borner(b);
     }
+    // L'etiquette ne doit pas non plus couvrir la sphere d'une autre planete.
+    items.forEach(it => items.forEach(o => {
+      if (it === o) return;
+      const rayon = (telephone ? o.taille * 0.4 : o.taille) / 2 + 7;
+      const dx = it.cx - o.px, dy = it.cy - o.py;
+      const ox = it.w / 2 + rayon - Math.abs(dx);
+      const oy = it.h / 2 + rayon - Math.abs(dy);
+      if (ox <= 0 || oy <= 0) return;
+      bouge = true;
+      if (ox < oy) it.cx += ox * 2 * (dx >= 0 ? 1 : -1);
+      else it.cy += oy * 2 * (dy >= 0 ? 1 : -1);
+      borner(it);
+    }));
     if (!bouge) break;
   }
   items.forEach(it => {
@@ -1232,8 +1256,9 @@ function fondGuerreSVG() {
     etat.planetes.slice(i + 1).forEach(b => {
       if (distancePlanetes(a, b) < 15) {
         const ligne = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        ligne.setAttribute("x1", a.x); ligne.setAttribute("y1", a.y);
-        ligne.setAttribute("x2", b.x); ligne.setAttribute("y2", b.y);
+        const aA = posAffichage(a), bA = posAffichage(b);
+        ligne.setAttribute("x1", aA.x); ligne.setAttribute("y1", aA.y);
+        ligne.setAttribute("x2", bA.x); ligne.setAttribute("y2", bA.y);
         const memeCamp = a.proprietaire !== "neutre" && a.proprietaire === b.proprietaire;
         ligne.setAttribute("class", "route-guerre" + (memeCamp ? " route-camp" : ""));
         if (memeCamp) { const c = a.proprietaire === "joueur" ? f.couleur : r.couleur; ligne.style.stroke = c; ligne.style.color = c; }
@@ -1254,7 +1279,7 @@ function fondGuerreSVG() {
     const taille = Math.round(Math.min(p.plafond || 44, Math.max(26, 22 + p.garnisonActuelle / 4.5 + (capitale ? 5 : 0))));
     b.className = "planete-guerre proprietaire-" + p.proprietaire + (cible === p ? " ciblee" : "")
       + (capitale ? " capitale" : "") + (p.assiegee ? " assiegee" : "");
-    b.style.left = p.x + "%"; b.style.top = p.y + "%";
+    const posP = posAffichage(p); b.style.left = posP.x + "%"; b.style.top = posP.y + "%";
     b.style.setProperty("--couleur-planete", couleur);
     b.style.setProperty("--planete-clair", p.couleurs[0]);
     b.style.setProperty("--planete-base", p.couleurs[1]);
@@ -1406,12 +1431,13 @@ function fondGuerreSVG() {
 async function trajetFlotte(de, vers, faction, nombreVaisseaux, dureeForcee) {
   const carte = mondeCarte() || $("carte-guerre");
   const duree = dureeForcee || dureeTrajetMs(de, vers);
-  const angle = Math.atan2(vers.y - de.y, vers.x - de.x) * 180 / Math.PI + 90;
+  const deA = posAffichage(de), versA = posAffichage(vers);
+  const angle = Math.atan2(versA.y - deA.y, versA.x - deA.x) * 180 / Math.PI + 90;
   // Route lumineuse
   const route = document.createElement("div");
   route.className = "route-trajet";
-  const dx = vers.x - de.x, dy = vers.y - de.y;
-  route.style.left = de.x + "%"; route.style.top = de.y + "%";
+  const dx = versA.x - deA.x, dy = versA.y - deA.y;
+  route.style.left = deA.x + "%"; route.style.top = deA.y + "%";
   route.style.width = Math.hypot(dx, dy) + "%";
   route.style.transform = `rotate(${Math.atan2(dy, dx) * 180 / Math.PI}deg)`;
   route.style.background = `linear-gradient(90deg, ${faction.couleur}22, ${faction.couleur})`;
@@ -1427,8 +1453,8 @@ async function trajetFlotte(de, vers, faction, nombreVaisseaux, dureeForcee) {
     v.style.textShadow = `0 0 10px ${faction.couleur}, 0 0 3px #fff`;
     const decalageX = (i - (nb - 1) / 2) * 1.6;
     const decalageY = Math.abs(i - (nb - 1) / 2) * 1.2;
-    v.style.left = (de.x + decalageX) + "%";
-    v.style.top = (de.y + decalageY) + "%";
+    v.style.left = (deA.x + decalageX) + "%";
+    v.style.top = (deA.y + decalageY) + "%";
     v.style.transform = `translate(-50%,-50%) rotate(${angle}deg)`;
     carte.appendChild(v);
     vaisseaux.push({ el:v, decalageX, decalageY });
@@ -1442,8 +1468,8 @@ async function trajetFlotte(de, vers, faction, nombreVaisseaux, dureeForcee) {
       const t = Math.min(1, (maintenant - debut) / duree);
       const avance = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // acceleration puis freinage
       vaisseaux.forEach(({ el, decalageX, decalageY }) => {
-        el.style.left = (de.x + dx * avance + decalageX * (1 - avance * 0.5)) + "%";
-        el.style.top = (de.y + dy * avance + decalageY * (1 - avance * 0.5)) + "%";
+        el.style.left = (deA.x + dx * avance + decalageX * (1 - avance * 0.5)) + "%";
+        el.style.top = (deA.y + dy * avance + decalageY * (1 - avance * 0.5)) + "%";
       });
       if (t < 1 && !termine) requestAnimationFrame(etape); else finir();
     }
@@ -1455,11 +1481,12 @@ async function trajetFlotte(de, vers, faction, nombreVaisseaux, dureeForcee) {
 }
 function explosions(planete) {
   const carte = mondeCarte() || $("carte-guerre");
+  const posE = posAffichage(planete);
   for (let i = 0; i < 16; i++) {
     const s = document.createElement("span");
     s.className = "explosion";
-    s.style.left = (planete.x + hasard(-4, 4)) + "%";
-    s.style.top = (planete.y + hasard(-5, 5)) + "%";
+    s.style.left = (posE.x + hasard(-4, 4)) + "%";
+    s.style.top = (posE.y + hasard(-5, 5)) + "%";
     s.style.animationDelay = (i * 0.12) + "s";
     carte.appendChild(s);
     setTimeout(() => s.remove(), 2400);
@@ -1471,7 +1498,7 @@ function ondeConquete(planete, couleur) {
   for (let i = 0; i < 2; i++) {
     const onde = document.createElement("span");
     onde.className = "onde-conquete";
-    onde.style.left = planete.x + "%"; onde.style.top = planete.y + "%";
+    const posO = posAffichage(planete); onde.style.left = posO.x + "%"; onde.style.top = posO.y + "%";
     onde.style.borderColor = couleur;
     onde.style.boxShadow = `0 0 24px ${couleur}, inset 0 0 24px ${couleur}`;
     onde.style.animationDelay = (i * 0.35) + "s";

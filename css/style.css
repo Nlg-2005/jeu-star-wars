@@ -1766,3 +1766,39 @@ html { scrollbar-width: thin; scrollbar-color: #7f1d1d #0b0b0d; }
     .reveler { opacity: 1; transform: none; transition: none; }
     .jeu-carte, .etape-carte, .bouton-guerre { transition: none; }
 }
+
+/* === Carte plus grande, zéro chevauchement (demande du 25 déc. 2026) === */
+/* Page guerre élargie : la carte prend presque tout l'écran, le panneau passe dessous. */
+.conteneur-large.page-guerre { width: min(1760px, 100% - 1.5rem); }
+.guerre-grille { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+/* Cadre carré limité à 85 % de la hauteur d'écran : grand, mais toujours visible en entier. */
+.colonne-carte-guerre { order: 0; width: 100%; }
+.carte-guerre-cadre { width: min(100%, 85vh, 1400px); margin-inline: auto; }
+.carte-guerre { width: 100%; height: auto; aspect-ratio: 1 / 1; min-height: 0; }
+/* Légende et aide alignées sur la largeur de la carte. */
+.legende-guerre, .aide-carte-guerre { width: min(100%, 85vh, 1400px); margin-inline: auto; }
+/* Panneau de contrôle sous la carte, en pleine largeur : il n'écrase plus la carte. */
+.panneau-guerre {
+    order: 1; position: static; max-height: none; overflow: visible;
+    width: min(100%, 1400px); margin-inline: auto; padding: 24px;
+}
+.grille-heros { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 12px; }
+.rapport-guerre { width: min(100%, 1400px); margin-inline: auto; }
+/* Plein écran : la carte prend le plus grand carré possible, contrôles par-dessus. */
+.carte-guerre-cadre:fullscreen {
+    width: 100vw; height: 100vh; background: #050505;
+    display: grid; place-items: center; padding: 0;
+}
+.carte-guerre-cadre:fullscreen .carte-guerre {
+    width: min(100vw, 100vh); height: min(100vw, 100vh);
+    aspect-ratio: 1 / 1; border-radius: 0;
+}
+/* Téléphone : carte haute (78 % de l'écran) pour écarter les planètes en hauteur,
+   étiquettes compactes, panneau dessous en une colonne. */
+@media (max-width: 900px) {
+    .carte-guerre-cadre, .legende-guerre, .aide-carte-guerre { width: 100%; }
+    .carte-guerre { height: min(78vh, 720px); min-height: 540px; aspect-ratio: auto; }
+    .panneau-guerre { width: 100%; padding: 16px 14px; }
+    .grille-heros { grid-template-columns: minmax(0, 1fr); }
+    .rapport-guerre { width: 100%; }
+}
