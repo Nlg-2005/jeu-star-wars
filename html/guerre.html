@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/style.css?v=8">
+    <link rel="stylesheet" href="../css/style.css?v=9">
 </head>
 <body>
     <!-- Barre du haut : nom du site + menu (trois barres sur téléphone) -->
@@ -162,11 +162,12 @@
                                 <button type="button" id="zoom-guerre-plein">⛶ Plein écran</button>
                             </div>
                         </div>
-                        <p class="legende-guerre" id="legende-guerre">Clique une planète pour la viser.</p>
+                        <p class="legende-guerre" id="legende-guerre">Clique une de tes planètes pour le départ, une planète ennemie ou neutre pour la cible (sphère ou nom), dans l'ordre que tu veux.</p>
                         <p class="aide-carte-guerre">Même carte que celle d'Archives de la Force : grille A–U / 1–21, planètes à leurs vraies positions (Coruscant L-9, Mandalore O-7, Tatooine R-16…). Molette normale : défilement de la page. Ctrl + molette, pincement, double-clic ou boutons + / − / Recentrer / Plein écran pour zoomer, glisser pour déplacer une fois zoomé.</p>
                     </div>
                     <div class="panneau-guerre">
                         <div id="cible-info" class="cible-info">Choisis une planète sur la carte.</div>
+                        <div id="selection-attaque" class="selection-attaque" aria-live="polite"></div>
                         <h3>Héros qui mène la bataille</h3>
                         <div id="choix-heros" class="grille-heros"></div>
                         <h3>Tactique</h3>
@@ -174,6 +175,7 @@
                         <h3>Déploiement</h3>
                         <div id="choix-deploiement" class="rangee-boutons"></div>
                         <button type="button" id="bouton-attaquer" class="bouton-guerre bouton-grand" disabled>Lancer l'offensive</button>
+                        <p id="raison-attaque" class="raison-attaque" aria-live="polite"></p>
                         <button type="button" id="bouton-retraite" class="bouton-guerre bouton-retraite" hidden>⚠ Ordonner la retraite</button>
                         <button type="button" id="bouton-defendre" class="bouton-guerre bouton-secondaire" hidden>Renforcer la garnison (15 crédits)</button>
                         <button type="button" id="bouton-passer" class="bouton-guerre bouton-grand bouton-fin-tour">⏭ Fin du tour</button>
@@ -205,7 +207,7 @@
         </div>
         <p>Projet de fan, non affilié à Lucasfilm ni à Disney.</p>
     </footer>
-    <script src="../js/guerre.js?v=8"></script>
-    <script src="../js/menu.js?v=8"></script>
+    <script src="../js/guerre.js?v=9"></script>
+    <script src="../js/menu.js?v=9"></script>
 </body>
 </html>

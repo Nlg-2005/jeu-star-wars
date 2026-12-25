@@ -1876,3 +1876,19 @@ html { scrollbar-width: thin; scrollbar-color: #7f1d1d #0b0b0d; }
 
 /* Masque pour de vrai : hidden gagne toujours, meme sur les boutons en inline-block. */
 [hidden] { display: none !important; }
+
+/* Flux offensive : depart -> cible toujours affiches, raison du bouton grise ecrite. */
+.selection-attaque { display: flex; flex-direction: column; gap: 3px; margin: 10px 0 2px;
+  padding: 10px 12px; border: 1px solid rgba(250,204,21,.45); border-radius: 10px;
+  background: rgba(250,204,21,.07); font-size: .95rem; line-height: 1.45; }
+.raison-attaque { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; font-size: .98rem;
+  line-height: 1.5; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.5); }
+.raison-attaque.raison-prete { background: rgba(34,197,94,.14); border-color: rgba(34,197,94,.55); }
+.raison-attaque:empty { display: none; }
+/* Le nom de la planete est cliquable comme la sphere (avant : pointer-events none,
+   cliquer le nom ne selectionnait rien). */
+.etiquette-planete { pointer-events: auto; cursor: pointer; }
+/* Planete de depart choisie : anneau cyan, distinct de la cible jaune. */
+.planete-guerre.depart { z-index: 24; }
+.planete-guerre.depart .anneau-camp { border-color: #22d3ee; box-shadow: 0 0 20px #22d3ee, inset 0 0 12px #22d3ee; }
+.planete-guerre.depart .etiquette-planete { outline: 2px solid #22d3ee; outline-offset: 1px; }
