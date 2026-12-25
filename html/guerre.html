@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/style.css?v=9">
+    <link rel="stylesheet" href="../css/style.css?v=10">
 </head>
 <body>
     <!-- Barre du haut : nom du site + menu (trois barres sur téléphone) -->
@@ -89,13 +89,9 @@
                     <article class="regle-carte">
                         <h4>▲ Trajet : 1, 2 ou 3 tours d'attente</h4>
                         <p>Ta flotte part de ta planète la plus proche, et le <strong>temps d'attente dépend de la distance réelle sur la grille galactique</strong> : <strong>1 tour</strong> pour une voisine (Coruscant → Alderaan), <strong>2 tours</strong> à distance moyenne (Naboo → Tatooine), <strong>3 tours</strong> pour traverser la galaxie (Coruscant → Exegol ou Coruscant → Tatooine). Le panneau de la cible affiche la distance en cases, les tours d'attente et le tour d'arrivée avant de lancer.</p>
-                        <p>Les <strong>crédits sont payés au départ</strong>, le héros embarqué est <strong>indisponible pendant le voyage</strong>, et la flotte engagée ne peut pas repartir ailleurs. Elle reste <strong>visible sur la carte</strong> (▲ avec sa destination et son tour d'arrivée) et avance d'étape en étape à chaque tour. Tu peux lancer jusqu'à <strong>3 flottes en transit</strong> en même temps, et agir à tes tours suivants : renforcer, tenir, ou lancer une autre flotte.</p>
+                        <p>Les <strong>crédits sont payés au départ</strong>, le héros embarqué est <strong>indisponible pendant le voyage</strong>, et la flotte engagée ne peut pas repartir ailleurs. Elle n'est pas dessinée sur la carte : le <strong>journal</strong> et le panneau sous le bouton donnent sa destination et son tour d'arrivée. Tu peux lancer jusqu'à <strong>3 flottes en transit</strong> en même temps, et agir à tes tours suivants : renforcer, tenir, ou lancer une autre flotte.</p>
                         <p><strong>Le risque des longs trajets</strong> : pendant l'attente, la garnison visée se renforce à chaque tour et l'adversaire peut réagir (renforcer, contre-attaquer, prendre des planètes). L'estimation affiche donc tes chances aujourd'hui <em>et</em> à l'arrivée. La bataille est résolue avec les forces du moment de l'arrivée, pas celles du départ. Même règle pour l'IA en solo et pour le Joueur 2 en duo.</p>
-                        <p>À l'arrivée viennent l'orbite, le combat spatial, le débarquement et le combat au sol. L'estimation de victoire tient compte de la garnison, du terrain, des héros, de la tactique, de la flotte, du moral et de la difficulté. Rien n'est automatique.</p>
-                    </article>
-                    <article class="regle-carte">
-                        <h4>🏳️ Retraite</h4>
-                        <p>Pendant le combat au sol, le bouton <strong>Ordonner la retraite</strong> peut sauver une partie de ta flotte, mais tu ne prends pas la planète et le moral baisse. Ton héros peut quand même y être blessé, rarement tué.</p>
+                        <p>À l'arrivée viennent l'orbite, le combat spatial, le débarquement et le combat au sol, puis une courte cinématique aux couleurs des deux factions montre l'issue (bouton Passer si tu es pressé). L'estimation de victoire tient compte de la garnison, du terrain, des héros, de la tactique, de la flotte, du moral et de la difficulté. Rien n'est automatique.</p>
                     </article>
                     <article class="regle-carte">
                         <h4>⚡ Héros et pouvoirs</h4>
@@ -129,12 +125,12 @@
                     </article>
                     <article class="regle-carte">
                         <h4>♥ Moral et flotte</h4>
-                        <p>Les victoires et certains héros remontent le moral ; les défaites, retraites et pertes de planètes le font chuter. Un moral élevé rend tes armées plus efficaces.</p>
+                        <p>Les victoires et certains héros remontent le moral ; les défaites et pertes de planètes le font chuter. Un moral élevé rend tes armées plus efficaces.</p>
                         <p>Ta flotte perd des vaisseaux au combat et se répare un peu à chaque fin de tour. Évite les grandes armadas inutiles : une victoire trop coûteuse peut préparer la défaite suivante.</p>
                     </article>
                     <article class="regle-carte">
                         <h4>⚠ Contre-offensive et passage de tour</h4>
-                        <p>En solo, après ton action, l'IA peut lancer une flotte contre tes planètes les plus faibles, ou ta capitale si elle est affaiblie : elle mettra elle aussi 1 à 3 tours à arriver, ce qui te laisse le temps de renforcer la planète visée (le journal et la carte ▲ te préviennent). À deux joueurs, c'est l'autre humain qui décidera de sa riposte à son tour : regarde les garnisons, les héros défenseurs et les niveaux de menace avant de partir trop loin.</p>
+                        <p>En solo, après ton action, l'IA peut lancer une flotte contre tes planètes les plus faibles, ou ta capitale si elle est affaiblie : elle mettra elle aussi 1 à 3 tours à arriver, ce qui te laisse le temps de renforcer la planète visée (le journal te prévient). À deux joueurs, c'est l'autre humain qui décidera de sa riposte à son tour : regarde les garnisons, les héros défenseurs et les niveaux de menace avant de partir trop loin.</p>
                         <p>Ta partie est sauvegardée automatiquement dans ce navigateur : tu pourras la reprendre après un rechargement.</p>
                     </article>
                 </div>
@@ -176,7 +172,6 @@
                         <div id="choix-deploiement" class="rangee-boutons"></div>
                         <button type="button" id="bouton-attaquer" class="bouton-guerre bouton-grand" disabled>Lancer l'offensive</button>
                         <p id="raison-attaque" class="raison-attaque" aria-live="polite"></p>
-                        <button type="button" id="bouton-retraite" class="bouton-guerre bouton-retraite" hidden>⚠ Ordonner la retraite</button>
                         <button type="button" id="bouton-defendre" class="bouton-guerre bouton-secondaire" hidden>Renforcer la garnison (15 crédits)</button>
                         <button type="button" id="bouton-passer" class="bouton-guerre bouton-grand bouton-fin-tour">⏭ Fin du tour</button>
                         <p class="aide-fin-tour">⏭ <strong>Fin du tour</strong> : disponible tout le temps pendant ton tour, valide ton tour (après un renforcement, par exemple) et termine sans attaquer. Tu encaisses le revenu de tes planètes, tes flottes en transit avancent, puis l'IA contre-attaque en solo, ou l'écran passe au Joueur 2 en duo.</p>
@@ -196,6 +191,14 @@
             </div>
             <div id="ecran-passage" class="ecran-passage" hidden></div>
             <div id="ecran-fin" class="ecran-fin" hidden></div>
+            <div id="cinematique-bataille" class="cinematique-bataille" hidden role="dialog" aria-label="Cinématique de bataille">
+                <canvas id="cinematique-canvas"></canvas>
+                <button type="button" id="cinematique-passer" class="bouton-guerre cinematique-passer">Passer ⏭</button>
+                <div class="cinematique-texte">
+                    <p id="cinematique-titre" class="cinematique-titre"></p>
+                    <p id="cinematique-sous-titre" class="cinematique-sous-titre"></p>
+                </div>
+            </div>
             <div id="effet-ecran" class="effet-ecran" hidden></div>
         </section>
         <noscript><p>Active JavaScript pour mener la guerre.</p></noscript>
@@ -207,7 +210,7 @@
         </div>
         <p>Projet de fan, non affilié à Lucasfilm ni à Disney.</p>
     </footer>
-    <script src="../js/guerre.js?v=9"></script>
-    <script src="../js/menu.js?v=9"></script>
+    <script src="../js/guerre.js?v=10"></script>
+    <script src="../js/menu.js?v=10"></script>
 </body>
 </html>
