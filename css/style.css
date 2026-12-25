@@ -1802,3 +1802,25 @@ html { scrollbar-width: thin; scrollbar-color: #7f1d1d #0b0b0d; }
     .grille-heros { grid-template-columns: minmax(0, 1fr); }
     .rapport-guerre { width: 100%; }
 }
+
+/* === Carte au maximum (demande du 25 déc. 2026 : « met la carte plus grande ») === */
+/* Page guerre quasi pleine fenêtre : marges minimales, la carte domine dès l'arrivée. */
+.conteneur-large.page-guerre { width: calc(100% - .75rem); max-width: none; }
+/* Titres du haut resserrés sur la page guerre : moins de place perdue avant la carte. */
+.page-guerre .titre-planete { font-size: clamp(1.5rem, 3vw, 2.1rem); margin: .7rem 0 .25rem; }
+.page-guerre .accroche-planete { margin: 0 0 .6rem; font-size: .98rem; }
+.page-guerre .titre-guerre { font-size: 1.25rem; margin: .4rem 0 .6rem; }
+/* Cadre carré au maximum : 95 % de la hauteur d'écran, jusqu'à 1600 px sur grand écran. */
+.carte-guerre-cadre { width: min(100%, 95vh, 1600px); }
+.carte-guerre { width: 100%; height: auto; aspect-ratio: 1 / 1; min-height: 0; }
+/* Légende, aide, panneau et rapport alignés sur la même grande largeur. */
+.legende-guerre, .aide-carte-guerre { width: min(100%, 95vh, 1600px); }
+.panneau-guerre, .rapport-guerre { width: min(100%, 1600px); }
+/* Téléphone : carte pleine largeur, 87 % de la hauteur d'écran, titres encore resserrés. */
+@media (max-width: 900px) {
+    .conteneur-large.page-guerre { width: calc(100% - .5rem); }
+    .page-guerre .titre-planete { font-size: 1.45rem; margin-top: .5rem; }
+    .page-guerre .accroche-planete { font-size: .92rem; }
+    .carte-guerre-cadre, .legende-guerre, .aide-carte-guerre { width: 100%; }
+    .carte-guerre { height: min(87vh, 780px); min-height: 600px; aspect-ratio: auto; }
+}
