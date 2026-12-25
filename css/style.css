@@ -1824,3 +1824,52 @@ html { scrollbar-width: thin; scrollbar-color: #7f1d1d #0b0b0d; }
     .carte-guerre-cadre, .legende-guerre, .aide-carte-guerre { width: 100%; }
     .carte-guerre { height: min(87vh, 780px); min-height: 600px; aspect-ratio: auto; }
 }
+
+/* === Carte rectangulaire pleine largeur, recadree sur les planetes (25 dec. 2026) === */
+/* Capture de Nicolas : cadre carre centre, bandes noires, planetes serrees au centre.
+   Maintenant : cadre rectangle ~98vw x 92vh, vue zoomee sur la zone des 21 planetes
+   (recadrage dans guerre.js), boutons zoom dans une barre AU-DESSUS de la carte. */
+.conteneur-large.page-guerre { width: calc(100% - .75rem); max-width: none; }
+.carte-guerre-cadre {
+    width: 100%; margin-inline: 0;
+    display: flex; flex-direction: column;
+}
+/* Barre des boutons zoom : au-dessus de la carte, elle ne couvre ni lettres ni planetes. */
+.controles-zoom-guerre {
+    position: static; order: -1; align-self: flex-end;
+    display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px;
+}
+.carte-guerre {
+    width: 100%; height: 92vh; min-height: 560px;
+    aspect-ratio: auto; flex: none;
+}
+.legende-guerre, .aide-carte-guerre, .panneau-guerre, .rapport-guerre {
+    width: 100%; margin-inline: 0;
+}
+/* Planetes plus grosses et noms plus lisibles, la place le permet maintenant. */
+.sphere-planete { width: calc(var(--taille-planete, 24px) * 1.25 + 10px);
+    height: calc(var(--taille-planete, 24px) * 1.25 + 10px); }
+.point-planete { width: calc(var(--taille-planete, 24px) * 1.25);
+    height: calc(var(--taille-planete, 24px) * 1.25); }
+.planete-guerre .nom-planete { font-size: .78rem; }
+.planete-guerre .garnison-planete { font-size: .7rem; }
+/* Plein ecran : barre de boutons en haut, carte sur tout le reste de l'ecran. */
+.carte-guerre-cadre:fullscreen {
+    width: 100vw; height: 100vh; background: #050505;
+    display: flex; flex-direction: column; padding: 8px; box-sizing: border-box;
+}
+.carte-guerre-cadre:fullscreen .carte-guerre {
+    width: 100%; height: auto; flex: 1; min-height: 0; aspect-ratio: auto; border-radius: 6px;
+}
+/* Telephone : pleine largeur, carte haute, spheres/etiquettes compactes comme avant. */
+@media (max-width: 900px) {
+    .carte-guerre { height: 86vh; min-height: 560px; }
+    .controles-zoom-guerre { align-self: stretch; }
+    .controles-zoom-guerre button { flex: 1 1 auto; min-height: 44px; }
+    .sphere-planete { width: calc(var(--taille-planete, 24px) * .5 + 6px);
+        height: calc(var(--taille-planete, 24px) * .5 + 6px); }
+    .point-planete { width: calc(var(--taille-planete, 24px) * .5);
+        height: calc(var(--taille-planete, 24px) * .5); }
+    .planete-guerre .nom-planete { font-size: .6rem; }
+    .planete-guerre .garnison-planete { font-size: .56rem; }
+}

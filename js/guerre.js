@@ -247,10 +247,18 @@ const PLANETES = [
   { nom:"Dagobah", grille:"M-19", x:58.76, y:85.04, etiquette:[41,-11], plafond:29, valeur:5, garnison:27, defense:1.15, terrain:"Marais brumeux", couleurs:["#e2f7c8","#6d9e4f","#1e3312"], desc:"Marais brumeux, fort dans la Force." }
 ];
 const OBJECTIF_PLANETES = 16;
-// Position dessinee sur la carte : vraies coordonnees + ecartement visuel eventuel.
+// Cadrage de la vue : les 21 planetes occupent x 28-89 / y 28-85 de la grille.
+// On zoome l'AFFICHAGE sur cette zone (+ marge) pour remplir le cadre rectangulaire
+// pleine largeur. Les vraies coordonnees x/y (grille et trajets en tours) ne changent pas.
+const CADRE_VUE = { x0:20.5, x1:97, y0:20.5, y1:97 };
+// Position dessinee sur la carte, en % du cadre : vraies coordonnees + ecartement
+// visuel eventuel, puis recadrage sur la zone des planetes.
 function posAffichage(p) {
   const d = p.affichage || [0, 0];
-  return { x:p.x + d[0], y:p.y + d[1] };
+  return {
+    x:(p.x + d[0] - CADRE_VUE.x0) / (CADRE_VUE.x1 - CADRE_VUE.x0) * 100,
+    y:(p.y + d[1] - CADRE_VUE.y0) / (CADRE_VUE.y1 - CADRE_VUE.y0) * 100
+  };
 }
 
 const TACTIQUES = [
@@ -1129,8 +1137,8 @@ function placerEtiquettesCarte(items, carte) {
   items.forEach(it => {
     const posA = posAffichage(it.p); it.px = posA.x / 100 * W; it.py = posA.y / 100 * H;
     it.cx = it.px + it.ex * facteurOffset; it.cy = it.py + it.ey * facteurOffset;
-    it.w = (it.p.nom.length * 6.8 + 52) * echelleTexte;
-    it.h = 20 * echelleTexte;
+    it.w = (it.p.nom.length * 7.4 + 58) * echelleTexte;
+    it.h = 22 * echelleTexte;
   });
   const borner = it => {
     it.cx = Math.min(W - it.w / 2 - 2, Math.max(it.w / 2 + 2, it.cx));
@@ -1183,7 +1191,7 @@ function placerEtiquettesCarte(items, carte) {
     for (let k = 0; k < 24; k++) {
       const ang = base + k * Math.PI / 12 * (k % 2 ? 1 : -1) * Math.ceil(k / 2);
       const bx = it.px + Math.cos(ang) * rayon, by = it.py + Math.sin(ang) * rayon;
-      const bw = 36 * echelleTexte, bh = 16 * echelleTexte;
+      const bw = 40 * echelleTexte, bh = 17 * echelleTexte;
       let score = Math.abs(k) * 0.5 + (rayon - rayonBase - 10) * 0.4;
       if (bx < bw / 2 || bx > W - bw / 2 || by < bh / 2 || by > H - bh / 2) score += 4000;
       items.forEach(o => {
@@ -1205,35 +1213,48 @@ function placerEtiquettesCarte(items, carte) {
 }
 // Fond hologramme rouge coherent avec l'onglet Carte galactique :
 // grille A-U / 1-21, anneaux de regions autour du Noyau (Coruscant L-9), etoiles.
-function fondGuerreSVG() {
+function fondGuerreSVG(carte) {
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("class", "fond-guerre");
-  svg.setAttribute("viewBox", "0 0 100 100");
+  // viewBox au format reel du cadre : aucun texte ni cercle deforme, meme en rectangle.
+  const aspect = carte && carte.clientHeight ? carte.clientWidth / carte.clientHeight : 1.9;
+  const L = 100 * aspect;
+  svg.setAttribute("viewBox", `0 0 ${L.toFixed(1)} 100`);
   svg.setAttribute("preserveAspectRatio", "none");
   svg.setAttribute("aria-hidden", "true");
+  // Conversion coordonnees grille -> coordonnees du dessin recadre.
+  const X = v => ((v - CADRE_VUE.x0) / (CADRE_VUE.x1 - CADRE_VUE.x0) * L).toFixed(2);
+  const Y = v => ((v - CADRE_VUE.y0) / (CADRE_VUE.y1 - CADRE_VUE.y0) * 100).toFixed(2);
+  const R = v => (v / (CADRE_VUE.y1 - CADRE_VUE.y0) * 100).toFixed(2);
   let html = "";
   let graine = 42;
   const hasardFond = () => { graine = (graine * 1103515245 + 12345) % 2147483648; return graine / 2147483648; };
   const cx = 54.38, cy = 41.24; // Coruscant L-9
-  html += `<circle cx="${cx}" cy="${cy}" r="6" class="lueur-noyau-guerre"/><circle cx="${cx}" cy="${cy}" r="2" class="coeur-noyau-guerre"/>`;
+  html += `<circle cx="${X(cx)}" cy="${Y(cy)}" r="${R(6)}" class="lueur-noyau-guerre"/><circle cx="${X(cx)}" cy="${Y(cy)}" r="${R(2)}" class="coeur-noyau-guerre"/>`;
   for (let bras = 0; bras < 4; bras++) for (let i = 0; i < 130; i++) {
     const t = hasardFond(), rayon = 3.5 + t * 45;
     const angle = bras * Math.PI / 2 + t * 2.6 + (hasardFond() - 0.5) * 0.55;
     const x = cx + Math.cos(angle) * rayon, y = cy + Math.sin(angle) * rayon * 0.92;
-    if (x < 3 || x > 97 || y < 3 || y > 97) continue;
-    html += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.09 + hasardFond() * 0.2).toFixed(2)}" class="etoile-guerre" opacity="${((0.16 + hasardFond() * 0.62) * (1 - t * 0.45)).toFixed(2)}"/>`;
+    if (x < CADRE_VUE.x0 + 1 || x > CADRE_VUE.x1 - 1 || y < CADRE_VUE.y0 + 1 || y > CADRE_VUE.y1 - 1) continue;
+    html += `<circle cx="${X(x)}" cy="${Y(y)}" r="${R(0.09 + hasardFond() * 0.2)}" class="etoile-guerre" opacity="${((0.16 + hasardFond() * 0.62) * (1 - t * 0.45)).toFixed(2)}"/>`;
   }
-  [7, 13, 19.5, 26.5, 34, 45].forEach(r => { html += `<circle cx="${cx}" cy="${cy}" r="${r}" class="anneau-region-guerre"/>`; });
-  html += `<text x="8" y="30" class="nom-region-guerre">Régions Inconnues</text>`;
-  html += `<text x="94" y="96" text-anchor="end" class="nom-region-guerre">Bordure Extérieure</text>`;
-  html += `<text x="${cx - 15}" y="${cy + 10}" class="nom-region-guerre">Noyau</text>`;
+  [7, 13, 19.5, 26.5, 34, 45].forEach(r => { html += `<circle cx="${X(cx)}" cy="${Y(cy)}" r="${R(r)}" class="anneau-region-guerre"/>`; });
+  html += `<text x="${X(24)}" y="${Y(30)}" class="nom-region-guerre">Régions Inconnues</text>`;
+  html += `<text x="${X(95)}" y="${Y(95)}" text-anchor="end" class="nom-region-guerre">Bordure Extérieure</text>`;
+  html += `<text x="${X(cx - 15)}" y="${Y(cy + 10)}" class="nom-region-guerre">Noyau</text>`;
+  // Grille A-U / 1-21 recalculee sur la vue recadree : seules les colonnes/lignes
+  // visibles sont dessinees, lettres en haut et chiffres a gauche, dans le cadre.
   for (let i = 0; i <= 20; i++) {
-    const pos = (6.2 + i * 4.38).toFixed(2);
-    html += `<line x1="${pos}" y1="6.2" x2="${pos}" y2="93.8" class="ligne-grille-guerre"/>`;
-    html += `<line x1="6.2" y1="${pos}" x2="93.8" y2="${pos}" class="ligne-grille-guerre"/>`;
-    html += `<text x="${pos}" y="4.2" class="etiquette-grille-guerre">${String.fromCharCode(65 + i)}</text>`;
-    html += `<text x="3.4" y="${(+pos + 0.5).toFixed(2)}" class="etiquette-grille-guerre">${i + 1}</text>`;
+    const pos = 6.2 + i * 4.38;
+    if (pos >= CADRE_VUE.x0 && pos <= CADRE_VUE.x1) {
+      html += `<line x1="${X(pos)}" y1="${Y(CADRE_VUE.y0)}" x2="${X(pos)}" y2="${Y(CADRE_VUE.y1)}" class="ligne-grille-guerre"/>`;
+      html += `<text x="${X(pos)}" y="${Y(CADRE_VUE.y0 + 2.4)}" class="etiquette-grille-guerre">${String.fromCharCode(65 + i)}</text>`;
+    }
+    if (pos >= CADRE_VUE.y0 && pos <= CADRE_VUE.y1) {
+      html += `<line x1="${X(CADRE_VUE.x0)}" y1="${Y(pos)}" x2="${X(CADRE_VUE.x1)}" y2="${Y(pos)}" class="ligne-grille-guerre"/>`;
+      html += `<text x="${X(CADRE_VUE.x0 + 1.8)}" y="${Y(pos + 0.5)}" class="etiquette-grille-guerre">${i + 1}</text>`;
+    }
   }
   svg.innerHTML = html;
   return svg;
@@ -1247,7 +1268,7 @@ function fondGuerreSVG() {
   const monde = document.createElement("div");
   monde.className = "carte-guerre-monde";
   carte.appendChild(monde);
-  monde.appendChild(fondGuerreSVG());
+  monde.appendChild(fondGuerreSVG(carte));
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("class", "routes-guerre");
   svg.setAttribute("viewBox", "0 0 100 100");
@@ -1319,9 +1340,10 @@ function fondGuerreSVG() {
     const restantes = Math.max(0, fl.tourArrivee - etat.tour);
     const route = document.createElement("div");
     route.className = "route-transit";
-    const dx = pos.vers.x - pos.de.x, dy = pos.vers.y - pos.de.y;
+    const dx = (pos.vers.x - pos.de.x) / 100 * carte.clientWidth;
+    const dy = (pos.vers.y - pos.de.y) / 100 * carte.clientHeight;
     route.style.left = pos.de.x + "%"; route.style.top = pos.de.y + "%";
-    route.style.width = Math.hypot(dx, dy) + "%";
+    route.style.width = Math.hypot(dx, dy) + "px";
     route.style.transform = `rotate(${Math.atan2(dy, dx) * 180 / Math.PI}deg)`;
     route.style.borderTopColor = couleur;
     monde.appendChild(route);
@@ -1432,14 +1454,16 @@ async function trajetFlotte(de, vers, faction, nombreVaisseaux, dureeForcee) {
   const carte = mondeCarte() || $("carte-guerre");
   const duree = dureeForcee || dureeTrajetMs(de, vers);
   const deA = posAffichage(de), versA = posAffichage(vers);
-  const angle = Math.atan2(versA.y - deA.y, versA.x - deA.x) * 180 / Math.PI + 90;
+  const dx = versA.x - deA.x, dy = versA.y - deA.y;
+  // Angle et longueur en pixels : le cadre est rectangulaire, les % fausseraient la route.
+  const dxPx = dx / 100 * (carte.clientWidth || 1200), dyPx = dy / 100 * (carte.clientHeight || 700);
+  const angle = Math.atan2(dyPx, dxPx) * 180 / Math.PI + 90;
   // Route lumineuse
   const route = document.createElement("div");
   route.className = "route-trajet";
-  const dx = versA.x - deA.x, dy = versA.y - deA.y;
   route.style.left = deA.x + "%"; route.style.top = deA.y + "%";
-  route.style.width = Math.hypot(dx, dy) + "%";
-  route.style.transform = `rotate(${Math.atan2(dy, dx) * 180 / Math.PI}deg)`;
+  route.style.width = Math.hypot(dxPx, dyPx) + "px";
+  route.style.transform = `rotate(${Math.atan2(dyPx, dxPx) * 180 / Math.PI}deg)`;
   route.style.background = `linear-gradient(90deg, ${faction.couleur}22, ${faction.couleur})`;
   carte.appendChild(route);
   // Escadrille : triangles aux couleurs du camp, en formation
@@ -1513,7 +1537,7 @@ function renfortsVisuels(liste) {
     const s = document.createElement("span");
     s.className = "renfort-visuel";
     s.textContent = "+" + entier(gain);
-    s.style.left = planete.x + "%"; s.style.top = (planete.y - 4) + "%";
+    const posR = posAffichage(planete); s.style.left = posR.x + "%"; s.style.top = (posR.y - 4) + "%";
     s.style.color = couleur;
     carte.appendChild(s);
     setTimeout(() => s.remove(), 2600);
