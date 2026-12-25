@@ -1807,6 +1807,13 @@ function typePlaneteCinema(planete) {
   const nom = planete.nom, terrain = (planete.terrain || "").toLowerCase();
   if (nom === "Coruscant") return "ville";
   if (nom === "Mustafar" || terrain.includes("lave")) return "lave";
+  if (nom === "Dagobah") return "marais";
+  if (nom === "Naboo") return "lac";
+  if (nom === "Utapau") return "gouffres";
+  if (nom === "Corellia") return "chantier";
+  if (nom === "Mandalore") return "verre";
+  if (nom === "Scarif") return "archipel";
+  if (nom === "Felucia") return "fongique";
   if (terrain.includes("glace")) return "glace";
   if (terrain.includes("désert") || terrain.includes("desert")) return "desert";
   if (terrain.includes("océan") || terrain.includes("ocean") || terrain.includes("archipel")
@@ -1960,6 +1967,12 @@ function jouerCinematiqueBataille(opts) {
   planeteC.width = planeteC.height = Math.ceil(pr0 * 2.9);
   { const f = planeteC.getContext("2d"), c = planeteC.width / 2, pr = pr0;
     const coul = opts.planete.couleurs;
+    if (opts.planete.nom === "Tatooine") [[.13,.24,14],[.25,.1,9]].forEach(([fx,fy,r]) => {
+      const sx = planeteC.width * fx, sy = planeteC.height * fy;
+      const sg = f.createRadialGradient(sx, sy, 0, sx, sy, r * 3.2);
+      sg.addColorStop(0, "rgba(255,246,214,.98)"); sg.addColorStop(.32, "rgba(255,205,120,.75)");
+      sg.addColorStop(1, "rgba(255,170,70,0)");
+      f.fillStyle = sg; f.beginPath(); f.arc(sx, sy, r * 3.2, 0, 7); f.fill(); });
     const halo = f.createRadialGradient(c, c, pr * .92, c, c, pr * 1.34);
     halo.addColorStop(0, rgbaHex(coul[1], .5)); halo.addColorStop(.55, rgbaHex(coul[1], .16));
     halo.addColorStop(1, rgbaHex(coul[1], 0));
@@ -1969,7 +1982,9 @@ function jouerCinematiqueBataille(opts) {
     surf.addColorStop(0, coul[0]); surf.addColorStop(.5, coul[1]); surf.addColorStop(1, coul[2]);
     f.fillStyle = surf; f.fillRect(c - pr, c - pr, pr*2, pr*2);
     const teinteTache = { glace:"#ffffff", desert:"#a9743a", ocean:"#7fd4a8", jungle:"#1d5c2e",
-      ville:"#8a5a24", lave:"#ff5a1a", gaz:"#fff0dd", sombre:"#171126", plaine:"#2e6b3e" }[typeP];
+      ville:"#8a5a24", lave:"#ff5a1a", gaz:"#fff0dd", sombre:"#171126", plaine:"#2e6b3e",
+      marais:"#243d1a", lac:"#2e7fb8", gouffres:"#3a2412", chantier:"#7fa8cc",
+      verre:"#cfe0ee", archipel:"#ffe9b8", fongique:"#b45fd0" }[typeP];
     taches.forEach(tc => { f.globalAlpha = typeP === "lave" ? .45 + tc.s * .45 : .07 + tc.s * .17;
       f.fillStyle = tc.s > .72 ? coul[0] : teinteTache;
       f.beginPath(); f.ellipse(c + tc.x*pr, c + tc.y*pr, tc.r*pr, tc.r*pr*.62, tc.s*3, 0, 7); f.fill(); });
@@ -1981,6 +1996,53 @@ function jouerCinematiqueBataille(opts) {
       taches.slice(0, 16).forEach(tc => { f.beginPath();
         f.moveTo(c + tc.x*pr, c + tc.y*pr);
         f.lineTo(c + (tc.x + .16) * pr, c + (tc.y + .1) * pr); f.stroke(); }); }
+    // Details reconnaissables propres a la planete visee.
+    const nomP = opts.planete.nom;
+    if (typeP === "gouffres") taches.slice(0, 14).forEach(tc => { // Utapau : gouffres-cites
+      f.globalAlpha = .85; f.fillStyle = "#241407";
+      f.beginPath(); f.ellipse(c + tc.x*pr, c + tc.y*pr, tc.r*pr*.8, tc.r*pr*.5, 0, 0, 7); f.fill();
+      f.globalAlpha = .8; f.strokeStyle = "#ffca7a"; f.lineWidth = 1.4;
+      f.beginPath(); f.ellipse(c + tc.x*pr, c + tc.y*pr, tc.r*pr*.8, tc.r*pr*.5, 0, Math.PI, Math.PI*2); f.stroke(); });
+    if (typeP === "marais") for (let i = 0; i < 7; i++) { // Dagobah : brume
+      f.globalAlpha = .2; f.fillStyle = "#dfe8d2";
+      f.beginPath(); f.ellipse(c, c + (i - 3) * pr * .24, pr * .95, pr * .09, 0, 0, 7); f.fill(); }
+    if (typeP === "lac" || typeP === "archipel") taches.slice(0, 18).forEach(tc => {
+      f.globalAlpha = .55; f.fillStyle = typeP === "lac" ? "#2e7fb8" : "#ffe9b8";
+      f.beginPath(); f.ellipse(c + tc.x*pr, c + tc.y*pr, tc.r*pr*1.15, tc.r*pr*.6, tc.s*3, 0, 7); f.fill(); });
+    if (typeP === "fongique") taches.slice(0, 16).forEach(tc => { // Felucia : champignons geants
+      f.globalAlpha = .75; f.fillStyle = "#ff8fd8";
+      f.beginPath(); f.ellipse(c + tc.x*pr, c + tc.y*pr, tc.r*pr*.9, tc.r*pr*.42, 0, Math.PI, Math.PI*2); f.fill(); });
+    if (typeP === "verre") taches.slice(0, 10).forEach(tc => { // Mandalore : domes de verre
+      f.globalAlpha = .8; f.strokeStyle = "rgba(240,248,255,.9)"; f.lineWidth = 1.6;
+      f.beginPath(); f.arc(c + tc.x*pr, c + tc.y*pr, tc.r*pr*.95, Math.PI, Math.PI*2); f.stroke(); });
+    if (typeP === "chantier") { // Corellia : anneau de chantiers orbitaux
+      f.globalAlpha = .9; f.strokeStyle = "rgba(190,220,255,.85)"; f.lineWidth = 2;
+      f.beginPath(); f.ellipse(c, c, pr * .94, pr * .34, -.28, 0, 7); f.stroke();
+      for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2;
+        f.fillStyle = i % 3 ? "#cfe8ff" : "#ffd9a0";
+        f.fillRect(c + Math.cos(a)*pr*.94 - 1.6, c + Math.sin(a)*pr*.34 - 1.6, 3.2, 3.2); } }
+    if (nomP === "Kamino") { f.globalAlpha = .5; f.strokeStyle = "#dff4ff"; f.lineWidth = 1.3;
+      taches.forEach(tc => { f.beginPath(); // pluie battante
+        f.moveTo(c + tc.x*pr, c + tc.y*pr); f.lineTo(c + tc.x*pr - 7, c + tc.y*pr + 15); f.stroke(); }); }
+    if (nomP === "Exegol") { f.globalAlpha = .95; f.strokeStyle = "#c4b0ff"; f.lineWidth = 2;
+      taches.slice(0, 7).forEach(tc => { let x = c + tc.x*pr, y = c + tc.y*pr - pr*.16;
+        f.beginPath(); f.moveTo(x, y); // eclairs de la tempete
+        for (let k = 0; k < 4; k++) { x += (k % 2 ? -9 : 11); y += pr * .09; f.lineTo(x, y); } f.stroke(); }); }
+    if (nomP === "Jakku" || nomP === "Geonosis") taches.slice(0, 12).forEach(tc => {
+      f.globalAlpha = .75; f.fillStyle = nomP === "Jakku" ? "#54402a" : "#7a3c18";
+      f.beginPath(); const x = c + tc.x*pr, y = c + tc.y*pr; // epaves / pitons rocheux
+      f.moveTo(x - tc.r*pr, y); f.lineTo(x, y - tc.r*pr*1.5); f.lineTo(x + tc.r*pr, y); f.closePath(); f.fill(); });
+    if (nomP === "Bespin") for (let i = 0; i < 6; i++) { // bandes de gaz orange/creme
+      f.globalAlpha = .3; f.fillStyle = i % 2 ? "#fff0dd" : "#e08a4c";
+      f.beginPath(); f.ellipse(c, c + (i - 2.5) * pr * .3, pr * .98, pr * .11, 0, 0, 7); f.fill(); }
+    if (nomP === "Alderaan") taches.slice(0, 10).forEach(tc => { // montagnes enneigees
+      f.globalAlpha = .9; f.fillStyle = "#ffffff"; const x = c + tc.x*pr, y = c + tc.y*pr;
+      f.beginPath(); f.moveTo(x - tc.r*pr, y); f.lineTo(x, y - tc.r*pr*1.3);
+      f.lineTo(x + tc.r*pr, y); f.closePath(); f.fill(); });
+    if (nomP === "Ahch-To") taches.slice(0, 14).forEach(tc => { // ilots rocheux
+      f.globalAlpha = .85; f.fillStyle = "#2e4a3a";
+      f.beginPath(); f.ellipse(c + tc.x*pr, c + tc.y*pr, tc.r*pr*.8, tc.r*pr*.45, 0, 0, 7); f.fill(); });
+    f.globalAlpha = 1;
     const term = f.createLinearGradient(c - pr, c - pr, c + pr, c + pr);
     term.addColorStop(0, "rgba(0,0,10,0)"); term.addColorStop(.52, "rgba(0,0,12,.08)");
     term.addColorStop(.78, "rgba(0,0,14,.62)"); term.addColorStop(1, "rgba(0,0,16,.94)");
