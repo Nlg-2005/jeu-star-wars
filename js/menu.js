@@ -26,6 +26,7 @@ if (menuSite) {
             menuSite.classList.remove("menu-ouvert");
             boutonMenu.classList.remove("menu-ouvert");
             boutonMenu.setAttribute("aria-expanded", "false");
+            boutonMenu.setAttribute("aria-label", "Ouvrir le menu");
         }
     });
 }

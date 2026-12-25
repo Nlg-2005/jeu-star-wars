@@ -1873,3 +1873,6 @@ html { scrollbar-width: thin; scrollbar-color: #7f1d1d #0b0b0d; }
     .planete-guerre .nom-planete { font-size: .6rem; }
     .planete-guerre .garnison-planete { font-size: .56rem; }
 }
+
+/* Masque pour de vrai : hidden gagne toujours, meme sur les boutons en inline-block. */
+[hidden] { display: none !important; }

@@ -320,8 +320,8 @@ function forceDefense(opts) {
 }
 function probabiliteVictoire(forceAtt, forceDef) {
   const ratio = Math.max(0.05, forceAtt / Math.max(1, forceDef));
-  const p = 1 / (1 + Math.exp(-4.0 * Math.log(ratio)));
-  return Math.min(0.96, Math.max(0.04, p));
+  const p = 1 / (1 + Math.exp(-6.2 * Math.log(ratio)));
+  return Math.min(0.99, Math.max(0.01, p));
 }
 function resoudreBataille(opts, rng) {
   const alea = rng || Math.random;
@@ -425,8 +425,8 @@ async function terminerTourSansAttaquer() {
   if (!etat || enBataille || etat.fini) return;
   journal(`⏭ Fin du tour ${etat.tour} pour ${etiquetteCamp(indexActif())} : les positions sont tenues, les vaisseaux réparés, le revenu des planètes encaissé et les flottes en transit avancent.`, "journal-evenement");
   noterHistorique(`⏭ ${etiquetteCamp(indexActif())} termine le tour ${etat.tour} sans attaquer.`, "journal-evenement");
-  debutBataille("tour"); afficherTout(); descendreAuRapport();
-  try { await finDeTour(); }
+  debutBataille("tour");
+  try { afficherTout(); descendreAuRapport(); await finDeTour(); }
   catch (e) { journal("⚠ Interruption en fin de tour, le front est stabilisé : à toi de jouer.", "journal-evenement"); }
   finally { await terminerSequenceBataille(); }
 }
@@ -457,8 +457,10 @@ function journal(texte, classe) {
   const p = document.createElement("p");
   if (classe) p.className = classe;
   p.textContent = texte;
-  $("journal").appendChild(p);
-  $("journal").scrollTop = $("journal").scrollHeight;
+  const zone = $("journal");
+  zone.appendChild(p);
+  while (zone.children.length > 300 && zone.firstChild && zone.firstChild.remove) zone.firstChild.remove();
+  zone.scrollTop = zone.scrollHeight;
 }
 function attendre(ms) { return new Promise(r => setTimeout(r, ms)); }
 function descendreAuRapport() {
@@ -791,13 +793,14 @@ function conseilStratege() {
   if (territoiresCamp(indexActif()) >= OBJECTIF_PLANETES - 2 && autre.capitale.proprietaire !== prop)
     return `${prefixe} : la victoire approche. Prépare une grande armada et ton meilleur héros pour ${autre.capitale.nom}, sans laisser ta capitale sans défense.`;
   const riches = etat.planetes.filter(p => p.proprietaire !== prop).sort((a,b) => b.valeur - a.valeur)[0];
+  if (!riches) return `${prefixe} : toute la galaxie est à toi. La guerre est gagnée.`;
   return `${prefixe} : ${camp.faction.nom} reçoit +${revenuCamp(indexActif())} crédits/tour. Pour te ravitailler, vise des mondes riches comme ${riches.nom} (${riches.valeur} crédits/tour), en vérifiant l'estimation.`;
 }
 function sauvegarderPartie() {
   if (typeof localStorage === "undefined" || !etat || etat.fini) return;
   try {
     const data = {
-      version:7, mode:etat.mode, joueurActif:etat.joueurActif, flottesTransit:etat.flottesTransit || [], prochainIdFlotte:etat.prochainIdFlotte || 1,
+      version:7, renfortFaitCeTour:!!renfortFaitCeTour, mode:etat.mode, joueurActif:etat.joueurActif, flottesTransit:etat.flottesTransit || [], prochainIdFlotte:etat.prochainIdFlotte || 1,
       factionId:etat.camps[0].faction.id, factionEnnemieId:etat.camps[1].faction.id,
       difficulteId:difficulteChoisie.id, tour:etat.tour, batailles:etat.batailles,
       camps:etat.camps.map(c => ({ flotte:c.flotte, moral:c.moral, credits:c.credits,
@@ -832,7 +835,7 @@ function afficherReprise() {
   const zone = $("reprise-partie");
   if (!zone) return;
   const data = lireSauvegarde();
-  if (!data || !FACTIONS.some(f => f.id === data.factionId)) { zone.hidden = true; zone.innerHTML = ""; return; }
+  if (!data || !FACTIONS.some(f => f.id === data.factionId) || !Number.isFinite(data.tour) || data.tour < 1 || !Array.isArray(data.planetes) || data.planetes.length < 10) { zone.hidden = true; zone.innerHTML = ""; return; }
   const f = FACTIONS.find(x => x.id === data.factionId);
   const rival = FACTIONS.find(x => x.id === data.factionEnnemieId) || FACTIONS.find(x => x.id === f.rival);
   const diff = DIFFICULTES.find(d => d.id === data.difficulteId) || DIFFICULTES[1];
@@ -855,23 +858,29 @@ function restaurerPartie(data) {
   modeChoisi = data.mode === "duo" ? "duo" : "solo";
   difficulteChoisie = DIFFICULTES.find(d => d.id === data.difficulteId) || DIFFICULTES[1];
   nouvelleCampagne({ sansRegles:true });
-  etat.tour = data.tour; etat.batailles = data.batailles || 0;
+  const nombreSur = (v, defaut, min, max) => Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : defaut;
+  etat.tour = Math.round(nombreSur(data.tour, 1, 1, 10000)); etat.batailles = Math.round(nombreSur(data.batailles, 0, 0, 100000));
+  renfortFaitCeTour = !!data.renfortFaitCeTour;
   etat.joueurActif = etat.mode === "duo" && data.joueurActif === 2 ? 2 : 1;
   etat.historique = Array.isArray(data.historique) ? data.historique : [];
   if (Array.isArray(data.camps)) {
     data.camps.forEach((sc, i) => {
       const camp = etat.camps[i]; if (!camp || !sc) return;
-      camp.flotte = sc.flotte; camp.moral = sc.moral; camp.credits = sc.credits;
-      camp.victoires = sc.victoires || 0; camp.victoiresSuite = sc.victoiresSuite || 0;
+      camp.flotte = nombreSur(sc.flotte, camp.flotte, 0, 100000); camp.moral = nombreSur(sc.moral, camp.moral, 0, 100);
+      camp.credits = nombreSur(sc.credits, camp.credits, 0, 1000000);
+      camp.victoires = nombreSur(sc.victoires, 0, 0, 100000); camp.victoiresSuite = nombreSur(sc.victoiresSuite, 0, 0, 1000);
     });
   } else { // ancien format solo
-    etat.camps[0].flotte = data.flotte; etat.camps[0].moral = data.moral; etat.camps[0].credits = data.credits;
-    etat.camps[0].victoires = data.victoires || 0; etat.camps[0].victoiresSuite = data.victoiresSuite || 0;
+    etat.camps[0].flotte = nombreSur(data.flotte, etat.camps[0].flotte, 0, 100000);
+    etat.camps[0].moral = nombreSur(data.moral, etat.camps[0].moral, 0, 100);
+    etat.camps[0].credits = nombreSur(data.credits, etat.camps[0].credits, 0, 1000000);
+    etat.camps[0].victoires = nombreSur(data.victoires, 0, 0, 100000); etat.camps[0].victoiresSuite = nombreSur(data.victoiresSuite, 0, 0, 1000);
   }
   (data.planetes || []).forEach(sp => {
     const p = etat.planetes.find(x => x.nom === sp.nom);
     if (!p) return;
-    p.proprietaire = sp.proprietaire; p.garnisonActuelle = sp.garnisonActuelle;
+    p.proprietaire = ["joueur","ennemi","neutre"].includes(sp.proprietaire) ? sp.proprietaire : "neutre";
+    p.garnisonActuelle = nombreSur(sp.garnisonActuelle, p.garnisonActuelle, 5, 250);
     p.capitaleJoueur = !!sp.capitaleJoueur; p.capitaleEnnemi = !!sp.capitaleEnnemi; p.assiegee = false;
     if (p.capitaleJoueur) { etat.capJoueur = p; etat.camps[0].capitale = p; }
     if (p.capitaleEnnemi) { etat.capEnnemi = p; etat.camps[1].capitale = p; }
@@ -886,7 +895,13 @@ function restaurerPartie(data) {
   if (Array.isArray(data.camps)) data.camps.forEach((sc, i) => restaurerHeros(etat.camps[i].heros, sc.heros));
   else { restaurerHeros(etat.camps[0].heros, data.herosJoueur); restaurerHeros(etat.camps[1].heros, data.herosEnnemi); }
   etat.flottesTransit = (Array.isArray(data.flottesTransit) ? data.flottesTransit : [])
-    .filter(fl => fl && etat.planetes.some(p => p.nom === fl.cibleNom) && etat.planetes.some(p => p.nom === fl.departNom));
+    .filter(fl => fl && (fl.campIndex === 0 || fl.campIndex === 1)
+      && etat.planetes.some(p => p.nom === fl.cibleNom) && etat.planetes.some(p => p.nom === fl.departNom))
+    .map(fl => ({ ...fl,
+      tourArrivee: Math.round(nombreSur(fl.tourArrivee, etat.tour + 1, 1, 10000)),
+      dureeTours: Math.round(nombreSur(fl.dureeTours, 1, 1, 3)),
+      tactique: fl.tactique && Number.isFinite(fl.tactique.mult) ? fl.tactique : TACTIQUES[0],
+      deploiement: fl.deploiement && Number.isFinite(fl.deploiement.force) ? fl.deploiement : DEPLOIEMENTS[1] }));
   etat.prochainIdFlotte = data.prochainIdFlotte || etat.flottesTransit.length + 1;
   etat.camps.forEach(camp => camp.heros.forEach(h => { h.enTransit = false; }));
   etat.flottesTransit.forEach(fl => {
@@ -903,6 +918,7 @@ function restaurerPartie(data) {
   journal(`Partie reprise au tour ${etat.tour}${etat.mode === "duo" ? ", au tour du Joueur " + etat.joueurActif : ""}. La guerre continue.`, "journal-evenement");
   $("ecran-choix").hidden = true; $("ecran-regles").hidden = true; $("ecran-guerre").hidden = false;
   afficherTout();
+  if (verifierFin()) return; // sauvegarde deja terminee : ecran de fin, pas de partie fantome
   if (etat.mode === "duo") afficherPassage();
   else {
     $("ecran-guerre").scrollIntoView({ behavior:"smooth", block:"start" });
@@ -974,47 +990,8 @@ function initiales(nom) {
     .split(/[ -]/).filter(Boolean).slice(0,2).map(m => m[0]).join("").toUpperCase();
 }
 function noterHistorique(texte, classe) {
-  if (etat) etat.historique.unshift({ tour:etat.tour, texte, classe:classe || "" });
+  if (etat) { etat.historique.unshift({ tour:etat.tour, texte, classe:classe || "" }); etat.historique.length = Math.min(etat.historique.length, 200); }
 }
-
-function afficherTout() {
-  if (!etat) return;
-  const f = etat.camps[0].faction, r = etat.camps[1].faction;
-  const actif = campActif(), fa = actif.faction, propActif = propCamp(indexActif());
-  const jaugeCamp = i => { const c = etat.camps[i];
-    const transit = (etat.flottesTransit || []).filter(fl => fl.campIndex === i);
-    const transitTxt = transit.length ? ` · ▲ ${transit.length} flotte(s) en transit (${transit.map(fl => fl.cibleNom + " t." + fl.tourArrivee).join(", ")})` : "";
-    return `<span><span class="pastille-camp" style="background:${c.faction.couleur}"></span><strong style="color:${c.faction.couleur}">${etiquetteCamp(i)}</strong> ${territoiresCamp(i)} planètes · Flotte ${entier(c.flotte)} · Moral ${entier(c.moral)}% · ◈ ${entier(c.credits)} (+${revenuCamp(i)}/tour)${transitTxt}</span>`; };
-  $("jauges").style.borderColor = fa.couleur;
-  $("jauges").innerHTML =
-    `<span>Tour <strong>${etat.tour}</strong>${etat.mode === "duo" ? ` — <strong style="color:${fa.couleur}">au Joueur ${etat.joueurActif} de jouer</strong>` : ""}</span>
-     ${jaugeCamp(0)}${jaugeCamp(1)}
-     <span>Objectif <strong>${OBJECTIF_PLANETES}/${etat.planetes.length}</strong> + capitale adverse</span>`;
-  const domination = $("domination");
-  if (domination) {
-    const total = etat.planetes.length;
-    const pj = territoires() / total * 100, pe = territoiresEnnemi() / total * 100;
-    const pn = 100 - pj - pe;
-    domination.innerHTML =
-      `<div class="domination-titre"><span style="color:${f.couleur}">${etiquetteCamp(0)} — ${territoires()}</span>` +
-      `<span>Domination galactique (objectif ${OBJECTIF_PLANETES} + capitale adverse)</span>` +
-      `<span style="color:${r.couleur}">${territoiresEnnemi()} — ${etiquetteCamp(1)}</span></div>` +
-      `<div class="domination-barre" role="img" aria-label="${f.nom} ${territoires()} planètes, neutres ${total - territoires() - territoiresEnnemi()}, ${r.nom} ${territoiresEnnemi()} planètes">` +
-      `<span class="domination-joueur" style="width:${pj}%;background:linear-gradient(90deg,${f.couleur}88,${f.couleur})"></span>` +
-      `<span class="domination-neutre" style="width:${pn}%"></span>` +
-      `<span class="domination-ennemi" style="width:${pe}%;background:linear-gradient(90deg,${r.couleur},${r.couleur}88)"></span></div>`;
-  }
-  const histo = $("historique");
-  if (histo) {
-    histo.innerHTML = etat.historique.length
-      ? etat.historique.map(h => `<p class="${h.classe}"><strong>Tour ${h.tour}</strong> — ${h.texte}</p>`).join("")
-      : "<p>Aucune bataille pour l'instant. La première offensive écrira l'histoire.</p>";
-  }
-  const legende = $("legende-guerre");
-  if (legende) legende.innerHTML =
-    `<span class="pastille" style="background:${f.couleur};box-shadow:0 0 8px ${f.couleur}"></span> ${etiquetteCamp(0)}${etat.mode === "solo" ? " (toi)" : ""}
-     <span class="pastille" style="background:${r.couleur};box-shadow:0 0 8px ${r.couleur}"></span> ${etiquetteCamp(1)}${etat.mode === "solo" ? " (IA)" : ""}
-     <span class="pastille" style="background:#71717a"></span> Neutre — clique une planète pour la viser. ★ = capitale. ▲ = flotte en transit (arrivée dans 1 à 3 tours selon la distance).`;
 
 // ---- Zoom / deplacement de la carte de guerre (comme l'onglet Carte) ----
 let vueGuerre = { echelle:1, x:0, y:0 };
@@ -1065,6 +1042,7 @@ function brancherZoomGuerre() {
     const cadre = carte.closest(".carte-guerre-cadre") || carte;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     else if (cadre.requestFullscreen) cadre.requestFullscreen().catch(() => {});
+    else cadre.scrollIntoView({ behavior:"smooth", block:"start" }); // iPhone : pas de plein ecran, on cadre la carte
   });
   document.addEventListener("fullscreenchange", () => {
     if (plein) plein.textContent = document.fullscreenElement ? "⛶ Quitter" : "⛶ Plein écran";
@@ -1082,6 +1060,7 @@ function brancherZoomGuerre() {
     zoomerGuerre(1.6, e.clientX - rect.left, e.clientY - rect.top);
   });
   carte.addEventListener("pointerdown", e => {
+    try { carte.setPointerCapture(e.pointerId); } catch (err) {}
     doigtsCarte.set(e.pointerId, e);
     if (doigtsCarte.size === 2) {
       const [a, b] = [...doigtsCarte.values()];
@@ -1259,6 +1238,46 @@ function fondGuerreSVG(carte) {
   svg.innerHTML = html;
   return svg;
 }
+
+function afficherTout() {
+  if (!etat) return;
+  const f = etat.camps[0].faction, r = etat.camps[1].faction;
+  const actif = campActif(), fa = actif.faction, propActif = propCamp(indexActif());
+  const jaugeCamp = i => { const c = etat.camps[i];
+    const transit = (etat.flottesTransit || []).filter(fl => fl.campIndex === i);
+    const transitTxt = transit.length ? ` · ▲ ${transit.length} flotte(s) en transit (${transit.map(fl => fl.cibleNom + " t." + fl.tourArrivee).join(", ")})` : "";
+    return `<span><span class="pastille-camp" style="background:${c.faction.couleur}"></span><strong style="color:${c.faction.couleur}">${etiquetteCamp(i)}</strong> ${territoiresCamp(i)} planètes · Flotte ${entier(c.flotte)} · Moral ${entier(c.moral)}% · ◈ ${entier(c.credits)} (+${revenuCamp(i)}/tour)${transitTxt}</span>`; };
+  $("jauges").style.borderColor = fa.couleur;
+  $("jauges").innerHTML =
+    `<span>Tour <strong>${etat.tour}</strong>${etat.mode === "duo" ? ` — <strong style="color:${fa.couleur}">au Joueur ${etat.joueurActif} de jouer</strong>` : ""}</span>
+     ${jaugeCamp(0)}${jaugeCamp(1)}
+     <span>Objectif <strong>${OBJECTIF_PLANETES}/${etat.planetes.length}</strong> + capitale adverse</span>`;
+  const domination = $("domination");
+  if (domination) {
+    const total = etat.planetes.length;
+    const pj = territoires() / total * 100, pe = territoiresEnnemi() / total * 100;
+    const pn = 100 - pj - pe;
+    domination.innerHTML =
+      `<div class="domination-titre"><span style="color:${f.couleur}">${etiquetteCamp(0)} — ${territoires()}</span>` +
+      `<span>Domination galactique (objectif ${OBJECTIF_PLANETES} + capitale adverse)</span>` +
+      `<span style="color:${r.couleur}">${territoiresEnnemi()} — ${etiquetteCamp(1)}</span></div>` +
+      `<div class="domination-barre" role="img" aria-label="${f.nom} ${territoires()} planètes, neutres ${total - territoires() - territoiresEnnemi()}, ${r.nom} ${territoiresEnnemi()} planètes">` +
+      `<span class="domination-joueur" style="width:${pj}%;background:linear-gradient(90deg,${f.couleur}88,${f.couleur})"></span>` +
+      `<span class="domination-neutre" style="width:${pn}%"></span>` +
+      `<span class="domination-ennemi" style="width:${pe}%;background:linear-gradient(90deg,${r.couleur},${r.couleur}88)"></span></div>`;
+  }
+  const histo = $("historique");
+  if (histo) {
+    histo.innerHTML = etat.historique.length
+      ? etat.historique.map(h => `<p class="${h.classe}"><strong>Tour ${h.tour}</strong> — ${h.texte}</p>`).join("")
+      : "<p>Aucune bataille pour l'instant. La première offensive écrira l'histoire.</p>";
+  }
+  const legende = $("legende-guerre");
+  if (legende) legende.innerHTML =
+    `<span class="pastille" style="background:${f.couleur};box-shadow:0 0 8px ${f.couleur}"></span> ${etiquetteCamp(0)}${etat.mode === "solo" ? " (toi)" : ""}
+     <span class="pastille" style="background:${r.couleur};box-shadow:0 0 8px ${r.couleur}"></span> ${etiquetteCamp(1)}${etat.mode === "solo" ? " (IA)" : ""}
+     <span class="pastille" style="background:#71717a"></span> Neutre — clique une planète pour la viser. ★ = capitale. ▲ = flotte en transit (arrivée dans 1 à 3 tours selon la distance).`;
+
 
   // Carte : routes hyperspatiales + planetes aux couleurs des camps
   const carte = $("carte-guerre");
@@ -1741,16 +1760,13 @@ async function bataille(planete, indexAttaquant, humain, flotteTransit) {
     const adaptation = 1 + Math.min(0.45, etat.camps[0].victoiresSuite * 0.09) + Math.min(0.3, etat.tour * 0.012);
     const forceIA = flotteTransit && flotteTransit.forceIA ? flotteTransit.forceIA : hasard(24, 42) * adaptation;
     resultat = resoudreBataille({
-      deploiement:forceIA, faction:f, tactiqueMult:1.05, tactiquePertes:1,
+      deploiement:forceIA * difficulteChoisie.multIA, faction:f, tactiqueMult:1.05, tactiquePertes:1,
       heros:herosAttEff, moral:78,
       garnison:planete.garnisonActuelle, defensePlanete:planete.defense,
       multCamp: difficulteChoisie.id === "facile" ? 1.05 : 0.95,
       herosDefenseur:herosDefEff
     });
-    // La difficulte pese sur la force reelle de l'attaquant IA.
-    resultat.forceAtt *= difficulteChoisie.multIA;
-    resultat.victoire = resultat.forceAtt > resultat.forceDef;
-    resultat.marge = resultat.forceAtt / Math.max(1, resultat.forceDef);
+    // (multIA deja applique a la force avant resolution : issue et pertes coherentes.)
   }
   etat.batailles++;
   const { victoire, issue, pertesAtt, pertesDef } = resultat;
@@ -1772,18 +1788,19 @@ async function bataille(planete, indexAttaquant, humain, flotteTransit) {
   };
   journal(textesIssue[issue] || textesIssue.victoire, victoire ? "journal-victoire" : "journal-defaite");
   const humainConcerne = etat.mode === "duo" || indexAttaquant === 0;
+  const proprietaireAvant = planete.proprietaire; // neutre : le moral adverse ne bouge pas
   if (victoire) {
     planete.proprietaire = propCamp(indexAttaquant);
     planete.garnisonActuelle = Math.max(16, (resultat.forceAtt - resultat.forceDef) * 0.7 + 24);
     campAtt.victoires++; campAtt.victoiresSuite++;
     campAtt.moral = Math.min(100, campAtt.moral + (issue === "victoire-couteuse" ? 3 : 7) + ((herosAtt && herosAtt.moral) || 0) * 0.4);
-    campDef.moral = Math.max(0, campDef.moral - 10);
+    if (proprietaireAvant === propCamp(1 - indexAttaquant)) campDef.moral = Math.max(0, campDef.moral - 10);
     effetEcran(humainConcerne ? "effet-victoire" : "effet-defaite");
   } else {
     planete.garnisonActuelle = Math.max(10, planete.garnisonActuelle - pertesDef * (issue === "defaite-serree" ? 0.75 : 0.45));
     campAtt.victoiresSuite = 0;
     campAtt.moral = Math.max(0, campAtt.moral - (issue === "defaite-serree" ? 5 : 9));
-    campDef.moral = Math.min(100, campDef.moral + 6);
+    if (proprietaireAvant === propCamp(1 - indexAttaquant)) campDef.moral = Math.min(100, campDef.moral + 6);
     effetEcran(humainConcerne ? "effet-defaite" : "effet-victoire");
   }
   journal(`Pertes — ${etiquetteAtt} : ${vaisseauxAtt} vaisseaux, ${soldatsAtt} soldats. Défenseurs : ${vaisseauxDef} vaisseaux, ${soldatsDef} soldats.`);
@@ -1870,7 +1887,8 @@ function decisionIA(opts) {
     if (dejaVisees.includes(pl.nom)) sc -= 45; // pas deux flottes sur la meme cible
     return sc;
   };
-  const cible = cibles.slice().sort((a,b) => score(b) - score(a))[0];
+  const scores = new Map(cibles.map(pl => [pl, score(pl)]));
+  const cible = cibles.slice().sort((a,b) => scores.get(b) - scores.get(a))[0];
   const adaptation = 1 + Math.min(0.45, (opts.victoiresSuiteJoueur || 0) * 0.09)
     + Math.min(0.3, (opts.tour || 1) * 0.012);
   const base = deploiement.id === "grande" ? [36, 54] : deploiement.id === "petite" ? [14, 24] : [20, 34];
@@ -1927,6 +1945,10 @@ async function finDeTour() {
   const index = indexActif(), camp = campActif(), prop = propCamp(index);
   camp.credits += revenuCamp(index);
   camp.flotte = Math.min(camp.faction.flotte + 45, camp.flotte + 8);
+  (etat.mode === "solo" ? [0,1] : [index]).forEach(ci => {
+    const c = etat.camps[ci];
+    if (c.moral > 0) c.moral = Math.min(85, c.moral + 3);
+  });
   const renforts = [];
   etat.planetes.forEach(p => {
     const avant = p.garnisonActuelle;
@@ -1981,7 +2003,10 @@ async function finDeTour() {
   if (etat.fini) return;
   etat.tour++;
   // Arrivees du joueur au debut de son nouveau tour, avant son action.
+  // Phase "arrivees" : un clic Fin du tour pendant ces batailles est mis en file.
+  phaseBataille = "arrivees";
   await resoudreArrivees(0);
+  phaseBataille = "tour";
   if (etat.fini) return;
   herosChoisi = herosChoisi && !herosChoisi.mort && herosChoisi.indisponible <= 0 && !herosChoisi.enTransit ? herosChoisi : herosDisponibles(etat.camps[0].heros)[0] || null;
   journal(`Le front se stabilise. Tour ${etat.tour} : à toi de jouer, commandant. Revenu +${revenuCamp(0)} crédits, garnisons renforcées.`);
@@ -1992,16 +2017,22 @@ async function finDeTour() {
 function verifierFin() {
   if (etat.fini) return true;
   let gagnant = -1, raison = "";
-  for (let i = 0; i < 2; i++) {
-    const camp = etat.camps[i], autre = etat.camps[1 - i];
+  // D'abord les victoires (objectif, capitale prise) : prendre la capitale
+  // adverse gagne, meme si sa propre flotte/moral s'effondre dans la bataille.
+  for (let i = 0; i < 2 && gagnant < 0; i++) {
+    const autre = etat.camps[1 - i];
     if (territoiresCamp(i) >= OBJECTIF_PLANETES && autre.capitale.proprietaire === propCamp(i)) {
-      gagnant = i; raison = `${autre.capitale.nom} est tombée et ${etiquetteCamp(i)} tient ${territoiresCamp(i)} planètes.`; break;
+      gagnant = i; raison = `${autre.capitale.nom} est tombée et ${etiquetteCamp(i)} tient ${territoiresCamp(i)} planètes.`;
+    } else if (autre.capitale.proprietaire === propCamp(i)) {
+      gagnant = i; raison = `La capitale de ${etiquetteCamp(1 - i)}, ${autre.capitale.nom}, est tombée.`;
     }
-    if (camp.capitale.proprietaire !== propCamp(i)) { gagnant = 1 - i; raison = `La capitale de ${etiquetteCamp(i)}, ${camp.capitale.nom}, est tombée.`; break; }
-    if (territoiresCamp(i) === 0) { gagnant = 1 - i; raison = `${etiquetteCamp(i)} ne tient plus aucune planète.`; break; }
-    if (camp.moral <= 0) { gagnant = 1 - i; raison = `Le moral de ${etiquetteCamp(i)} s'est effondré : son armée se débande.`; break; }
+  }
+  for (let i = 0; i < 2 && gagnant < 0; i++) {
+    const camp = etat.camps[i];
+    if (territoiresCamp(i) === 0) { gagnant = 1 - i; raison = `${etiquetteCamp(i)} ne tient plus aucune planète.`; }
+    else if (camp.moral <= 0) { gagnant = 1 - i; raison = `Le moral de ${etiquetteCamp(i)} s'est effondré : son armée se débande.`; }
     // En solo, seule la flotte du joueur compte (celle de l'IA est abstraite).
-    if ((etat.mode === "duo" || i === 0) && camp.flotte <= 0) { gagnant = 1 - i; raison = `La flotte de ${etiquetteCamp(i)} est anéantie, il ne reste que des épaves.`; break; }
+    else if ((etat.mode === "duo" || i === 0) && camp.flotte <= 0) { gagnant = 1 - i; raison = `La flotte de ${etiquetteCamp(i)} est anéantie, il ne reste que des épaves.`; }
   }
   if (gagnant < 0) return false;
   etat.fini = true;
@@ -2110,8 +2141,9 @@ if (typeof document !== "undefined") {
   $("bouton-passer").addEventListener("click", demanderFinDuTour);
   const boutonFinTourHaut = $("bouton-fin-tour-haut");
   if (boutonFinTourHaut) boutonFinTourHaut.addEventListener("click", demanderFinDuTour);
-  $("bouton-recommencer").addEventListener("click", () => nouvelleCampagne({ sansRegles:true }));
+  $("bouton-recommencer").addEventListener("click", () => { if (!enBataille) nouvelleCampagne({ sansRegles:true }); });
   $("bouton-changer").addEventListener("click", () => {
+    if (enBataille) return;
     $("ecran-guerre").hidden = true;
     $("ecran-regles").hidden = true;
     $("ecran-fin").hidden = true;
