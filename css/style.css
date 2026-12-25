@@ -1244,9 +1244,9 @@ body::after { display: none; animation: none; }
 /* Jeu archivé, version 9 : flottes en transit pendant 1 à 3 tours. */
 /* Flottes en transit v9 : route pointillée départ-arrivée, flotte cliquable, badge d'arrivée.
    Flottes en transit v9 : route pointillée départ-arrivée, flotte cliquable, badge d'arrivée. */
-.route-transit { position: absolute; height: 0; border-top: 2px dashed; transform-origin: 0 50%;
+.route-transit { pointer-events: none; position: absolute; height: 0; border-top: 2px dashed; transform-origin: 0 50%;
   pointer-events: none; z-index: 3; opacity: .75; }
-.flotte-transit { position: absolute; z-index: 6; pointer-events: auto; cursor: help;
+.flotte-transit { position: absolute; z-index: 6; pointer-events: none; /* ne bloque jamais le clic sur une planete */
   filter: drop-shadow(0 0 7px currentColor); }
 .flotte-transit .vaisseaux-transit { position: absolute; left: 0; top: 0; font-size: 13px;
   letter-spacing: -4px; line-height: 1; white-space: nowrap; }
